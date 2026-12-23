@@ -59,6 +59,10 @@ Pinkie, notların salt okunur bir kopyasını SSH ile kendi Linux sunucuna gönd
 
 Dosya yoksa hiçbir şey gönderilmez. MCP köprüsü bu depoda yok; `pinkie.py` içindeki `oku` ve `ekle` işlevlerini kendi köpründen çağırabilirsin.
 
+## LimitWidget
+
+Claude, Gemini ve ChatGPT (Codex) plan limitlerini masaüstünde gösteren ayrı bir widget: [LimitWidget](LimitWidget/README.md). Pinkie ile birlikte kurulmaz, kendi kurulum dosyası vardır.
+
 ## Lisans
 
 MIT
