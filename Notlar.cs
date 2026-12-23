@@ -2728,6 +2728,8 @@ public partial class Uygulama : Application{
         using (var isaret = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlar", out ilk))
         {
             if (!ilk) { isaret.Set(); return; }
+            // Kurucu, güncellemeden ve kaldırmadan önce programı bununla kaydettirip kapatır (kurulum/install.ps1).
+            using (var kapat = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlarKapat"))
             try
             {
                 string klasor = arg.Length > 0 ? arg[0] : Path.Combine(
@@ -2736,6 +2738,8 @@ public partial class Uygulama : Application{
                 var app = new Uygulama(Path.Combine(klasor, "notlar.json"));
                 ThreadPool.RegisterWaitForSingleObject(isaret,
                     (s, z) => app.Dispatcher.BeginInvoke(new Action(() => app.Goster(true))), null, -1, false);
+                ThreadPool.RegisterWaitForSingleObject(kapat,
+                    (s, z) => app.Dispatcher.BeginInvoke(new Action(app.Cik)), null, -1, false);
                 app.Run();
             }
             catch (Exception h)

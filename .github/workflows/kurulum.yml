@@ -1,0 +1,127 @@
+﻿name: Kurulum
+
+# Kurucu temiz bir Windows'ta denenir: kur, yeniden kur (güncelle), kaldır; notlar yerinde kalmalı.
+# main'de Pinkie-Setup.exe "installer" sürümüne yüklenir (README'deki releases/latest/download bağlantısı).
+on:
+  push:
+    paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'pinkie.ico', '.github/workflows/kurulum.yml' ]
+  workflow_dispatch:
+
+concurrency:
+  group: kurulum-${{ github.ref }}
+
+jobs:
+  kurulum:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh   # Windows PowerShell 5.1 adım betiğini ANSI okur, Türkçe bozulur
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pinkie-Setup.exe derle
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /codepage:65001 `
+            /win32manifest:kurulum\setup.manifest /win32icon:pinkie.ico /resource:pinkie.ico `
+            /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:Pinkie-Setup.exe kurulum\Setup.cs
+          if ($LASTEXITCODE) { throw 'Setup derlenemedi' }
+
+      - name: Pencere görüntüsü
+        run: |
+          $p = Start-Process .\Pinkie-Setup.exe -PassThru
+          Start-Sleep -Seconds 4
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\pencere.png")
+          $p | Stop-Process -Force
+
+      - name: Kur, güncelle, kaldır
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility
+          $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')   # kurucunun açtığı PowerShell 5.1, 7'nin modüllerini aramasın
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Pinkie'
+          $exe = "$dir\Pinkie.exe"
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pinkie'
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'Pinkie.lnk'
+          $notes = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Yapışkan Notlar'
+          New-Item -ItemType Directory -Force $notes | Out-Null
+          [IO.File]::WriteAllText("$notes\notlar.json", '[{"Metin":"deneme notu","Baslik":"CI"}]')
+
+          $env:PINKIE_INSTALL_PS1 = "$PWD\kurulum\install.ps1"   # bu dalın betiği ve kaynağı
+          $env:PINKIE_BRANCH = $env:GITHUB_REF_NAME
+          function Setup {
+            # -Wait değil: açılan Pinkie dahil bütün alt süreçleri bekler
+            $p = Start-Process .\Pinkie-Setup.exe -ArgumentList '--auto' -PassThru
+            $null = $p.Handle
+            if (-not $p.WaitForExit(300000)) { $p | Stop-Process -Force; throw 'kurulum bitmedi' }
+            Get-Content "$env:LOCALAPPDATA\Pinkie\setup.log" | Out-Host
+            if ($p.ExitCode) { throw "kurulum: $($p.ExitCode)" }
+            foreach ($f in $exe, "$dir\install.ps1", $link, $key) { if (-not (Test-Path $f)) { throw "eksik: $f" } }
+            Start-Sleep -Seconds 5
+            $q = @(Get-Process Pinkie)
+            if ($q.Count -ne 1 -or $q[0].Path -ne $exe) { throw "çalışan Pinkie: $($q.Count) $($q.Path)" }
+            $q[0].Id
+          }
+          function Not-Var { if (-not [IO.File]::ReadAllText("$notes\notlar.json").Contains('deneme notu')) { throw 'not kayboldu' } }
+
+          $ilk = @(Setup)[-1]; Not-Var
+          if ((Get-ItemProperty $run).Pinkie -ne "`"$exe`"") { throw 'Windows ile başlamıyor' }
+          Get-ItemProperty $key | Format-List DisplayName, DisplayVersion, UninstallString
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\acilis.png")
+
+          # Açıkken yeniden kurulum: eskisi kendisi kapanır; kapatılmış "Windows ile başlat" kapalı kalır
+          Remove-ItemProperty $run -Name Pinkie
+          $iki = @(Setup)[-1]; Not-Var
+          if ($ilk -eq $iki) { throw 'eski Pinkie kapanmadı' }
+          if ((Get-ItemProperty $run).Pinkie) { throw 'başlangıç ayarı geri açıldı' }
+
+          # İndirilemezse kurulu olan yerinde ve açık kalır
+          $env:PINKIE_BRANCH = 'olmayan-dal'
+          $p = Start-Process .\Pinkie-Setup.exe -ArgumentList '--auto' -PassThru; $null = $p.Handle
+          if (-not $p.WaitForExit(120000) -or $p.ExitCode -ne 1) { throw "hatalı kurulum: $($p.ExitCode)" }
+          if ((Get-Process Pinkie).Id -ne $iki) { throw 'hatalı kurulum Pinkie''yi kapattı' }
+          if (Get-ChildItem "$env:LOCALAPPDATA\Temp\pinkie-kurulum-*") { throw 'geçici klasör kaldı' }
+
+          # Ayarlar'daki Kaldır komutunun aynısı
+          Set-ItemProperty $run -Name Pinkie -Value "`"$exe`""
+          cmd /c (Get-ItemProperty $key).UninstallString
+          if ($LASTEXITCODE) { throw "kaldırma: $LASTEXITCODE" }
+          foreach ($f in $dir, $key, $link) { if (Test-Path $f) { throw "kaldı: $f" } }
+          if (Get-Process Pinkie -ErrorAction SilentlyContinue) { throw 'Pinkie açık kaldı' }
+          if ((Get-ItemProperty $run).Pinkie) { throw 'başlangıç kaydı kaldı' }
+          Not-Var
+          Write-Host 'Kur, güncelle, kaldır: tamam'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kurulum
+          path: |
+            Pinkie-Setup.exe
+            *.png
+
+      - name: İndirme sayfasına yükle (main)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Continue'   # "release not found" stderr'i hata sayılmasın; çıkış kodlarına bakılır
+          $PSNativeCommandUseErrorActionPreference = $false
+          $notes = "Pinkie-Setup.exe dosyasını indirip çalıştırın (yönetici yetkisi gerekmez; Windows uyarı verirse **Ek bilgi › Yine de çalıştır**). Kurucu her zaman son sürümü kurar; güncellemek için yeniden çalıştırın. Notlara dokunmaz."
+          gh release view installer *> $null
+          if ($LASTEXITCODE) { gh release create installer --title 'Pinkie kurulum' --latest --notes $notes }
+          else { gh release edit installer --title 'Pinkie kurulum' --notes $notes }
+          if ($LASTEXITCODE) { throw 'sürüm oluşturulamadı' }
+          gh release upload installer Pinkie-Setup.exe --clobber
+          if ($LASTEXITCODE) { throw 'yüklenemedi' }

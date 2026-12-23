@@ -1,4 +1,6 @@
 ﻿# Builds Pinkie.exe with the compiler that ships with Windows, then checks saving and loading.
+# -BuildOnly skips the checks (the installer uses it).
+param([switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
@@ -13,6 +15,7 @@ if ($LASTEXITCODE) {
     throw 'Build failed'
 }
 Get-ChildItem eski-*.exe | ForEach-Object { try { [IO.File]::Delete($_.FullName) } catch {} }
+if ($BuildOnly) { return }
 
 # Load from bytes so the exe is not locked for the next build.
 $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$PSScriptRoot\Pinkie.exe"))

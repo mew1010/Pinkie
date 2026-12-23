@@ -26,6 +26,15 @@ Sürüm: 0.1.0
 | `Ctrl+F` | Notlarda ara |
 | `Ctrl+PageUp` / `Ctrl+PageDown` | Önceki / sonraki sayfa |
 
+## Kurulum
+
+64 bit Windows 10/11 ve internet bağlantısı yeter. Yönetici yetkisi gerekmez.
+
+1. [Pinkie-Setup.exe](https://github.com/mew1010/Pinkie/releases/latest/download/Pinkie-Setup.exe) dosyasını indirip açın.
+2. **Kur**'a basın. Windows uyarı verirse **Ek bilgi › Yine de çalıştır**'ı seçin.
+
+Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Pinkie` içine kurar, Başlat menüsüne ekler ve Windows ile başlatır (çark menüsünden kapatılır). Güncellemek için kurucuyu yeniden çalıştırın. Kaldırmak için **Ayarlar › Uygulamalar › Pinkie › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
+
 ## Derleme
 
 Windows 10 ya da 11 yeter. Derleyici Windows'un içindeki .NET Framework 4 ile gelir, bir şey kurmak gerekmez.
