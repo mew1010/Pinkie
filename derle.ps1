@@ -7,7 +7,7 @@ $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
 if (Test-Path Pinkie.exe) { Move-Item Pinkie.exe $old }
 & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:pinkie.ico /resource:pinkie.ico /out:Pinkie.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs
+    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Pinkie.exe }
     throw 'Build failed'
@@ -123,5 +123,47 @@ try {
     if ($n.GelenId -ne 'id1' -or $n.Ozet() -ne 'yeni' -or $n.Ad() -ne 'a') { throw "Page id or name failed: $($n.GelenId) $($n.Ad())" }
     $n.Baslik = ('x' * 39) + [char]::ConvertFromUtf32(0x1F600)
     if ($n.Ozet() -ne (('x' * 39) + [char]0x2026)) { throw 'Summary cut an emoji in half' }
+    # Line sums: Turkish numbers, only a line that ends with "=", nothing for phones, dates or broken input.
+    $sum = $asm.GetType('Hesap').GetMethod('Bul')
+    foreach ($t in @(@('450 + 120 =', '570'), @('1.250*2=', '2.500'), @('1,5 x 3 = ', '4,5'), @('Pazar: (2+3)*4 =', '20'), @('- 5+3 =', '8'), @('1. 5+3 =', '8'), @('12.50+1 =', '13,5'),
+        @('2+3*4=', '14'), @('100 TL + 50 + 25 =', ''), @('100 TL -50 + 25 =', ''), @('2 kg x 30 + 10 =', ''), @('0.250 x 4 =', ''), @('Fax 5+3 =', '8'), @('Market - 5+3 =', '8'), @('3 - -2 =', '5'), @('5/0 =', ''), @('0532 - 5 =', ''), @('24.12.2026 - 3 =', ''), @('x = 5', ''), @('570 =', ''), @('(2+3 =', ''), @("5+3 =`n1+1", '8'), @('99999999999999999999*99999999999999999999 =', ''))) {
+        $got = ($sum.Invoke($null, @($t[0])) | ForEach-Object { $_.Yazi }) -join '|'
+        if ($got -ne $t[1]) { throw "Sum failed: $($t[0]) gave '$got'" }
+    }
+    # Dates in text, read on Wednesday 23 December 2026, 14:00.
+    $find = $asm.GetType('Tarih').GetMethod('Bul')
+    $simdi = New-Object DateTime 2026, 12, 23, 14, 0, 0
+    foreach ($t in @(@('Yar\u0131n 15:30 di\u015f\u00e7i', '24.12.2026 15:30'), @('cumaya rapor', '25.12.2026 09:00'), @('haftaya sal\u0131 10:00', '29.12.2026 10:00'), @("ay\u0131n 5'inde kira", '05.01.2027 09:00'),
+        @('\u00f6b\u00fcr g\u00fcn \u00f6\u011fleden sonra 3 bu\u00e7uk', '25.12.2026 15:30'), @("ak\u015fam 8'de", '23.12.2026 20:00'), @('2 saat sonra', '23.12.2026 16:00'), @('\u00e7ar\u015famba 10:00', '30.12.2026 10:00'),
+        @('5 ocak 2027', '05.01.2027 09:00'), @('07.02.2027 saat 9', '07.02.2027 09:00'), @('cuma 12.50 tl', '25.12.2026 09:00'), @('saat 11:00, cuma', '25.12.2026 11:00'), @('13:00', '24.12.2026 13:00'),
+        @('5 Ocak Sal\u0131 14:30', '05.01.2027 14:30'), @('Sal\u0131, 5 ocak 14:30', '05.01.2027 14:30'), @('1,5 saat sonra', ''), @('yar\u0131n \u0661\u0665:\u0663\u0660', '24.12.2026 09:00'),
+        @('23 aral\u0131k toplant\u0131', ''), @('yar\u0131n gece 12', '25.12.2026 00:00'), @('05.01.2027 sal\u0131 g\u00fcn\u00fc saat 9', '05.01.2027 09:00'), @("5 ocak'ta", '05.01.2027 09:00'), @('bug\u00fcn', ''), @('31 \u015fubat', ''), @('0532 123 45 67', ''), @('pazarlama', ''), @('3/4 elma', ''), @('5 ocak 2020', ''), @('12.50 tl', ''))) {
+        $text = [regex]::Unescape($t[0])
+        $got = @($find.Invoke($null, @($text, $simdi)) | ForEach-Object { $_.An.ToString('dd.MM.yyyy HH:mm', [Globalization.CultureInfo]::InvariantCulture) } | Select-Object -Unique) -join '|'
+        if ($got -ne $t[1]) { throw "Date failed: $text gave '$got'" }
+    }
+    # Month page: a weekly reminder shows on its later weeks, a due date only on its day.
+    $n = New-Object ($asm.GetType('Not')); $n.SonTarih = '2026-12-30'; $n.Hatirlatma = '2026-12-23 10:00'; $n.Tekrar = 7
+    $liste = [Activator]::CreateInstance([Collections.Generic.List``1].MakeGenericType($asm.GetType('Not'))); $liste.Add($n)
+    $got = (22, 23, 24, 30 | ForEach-Object { $gun::Olaylar($liste, [DateTime]"2026-12-$_").Count }) -join ','
+    if ($got -ne '0,1,0,2') { throw "Month page failed: $got" }
+    # A torn sheet put into another notebook goes last with a new number.
+    $d = New-Object ($asm.GetType('Not')); $d.Metin = 'a'; $k = New-Object ($asm.GetType('Not')); $k.Metin = 'k'; $k.Iz = 5; $k.Numara = 9
+    $d.SonaTak($k)
+    if ($d.Metin -ne 'k' -or $d.Numara -ne 2 -or $d.Tumu().Count -ne 2) { throw "Sheet into another notebook failed: $($d.Metin) $($d.Numara)" }
+    if ($asm.GetType('Ses').GetMethod('Dalga').Invoke($null, @([Enum]::ToObject($asm.GetType('Ses+Tur'), 0))).Length -lt 1000) { throw 'Sound is empty' }
+    # Templates: built-in text and marks line up, own ones reopen finished items and leave pictures out.
+    $sablon = $asm.GetType('Sablon')
+    foreach ($h in $sablon.GetMethod('Hazir').Invoke($null, @([DateTime]'2026-12-23'))) { if ($h.Metin.Length -ne $h.Bicim.Length -or $h.Metin.Contains('*')) { throw "Template broken: $($h.Baslik)" } }
+    foreach ($t in @(@('2026-12-23', "21 $([char]0x2013) 27 "), @('2026-12-26', '28 '), @('2026-12-27', '28 '))) { if (-not $sablon.GetMethod('Hazir').Invoke($null, @([DateTime]$t[0]))[1].Metin.StartsWith($t[1])) { throw "Week failed: $($t[0])" } }
+    $k = New-Object ($asm.GetType('Not')); $c = $asm.GetType('NotPenceresi').GetField('Bitti').GetValue($null); $k.Metin = "${c}a`nb`n${c}cd"; $k.Bicim = '00100102'.PadRight($k.Metin.Length, '3'); $k.Liste = $true
+    $k.Resimler = [Collections.Generic.List[string]]@('x.png')
+    $y = $sablon::Yap($k, 'ad')
+    if ($y.Metin -ne "a`nb`ncd" -or $y.Bicim -ne '100133' -or -not $y.Liste -or $y.Resimler) { throw "Own template failed: $($y.Metin) $($y.Bicim)" }
+    # A page that only holds a sticker is not blank, survives turning and saving.
+    $n = New-Object ($asm.GetType('Not')); $n.Cikartmalar = [Activator]::CreateInstance([Collections.Generic.List``1].MakeGenericType($asm.GetType('Cikartma')))
+    $c = New-Object ($asm.GetType('Cikartma')); $c.Tur = 5; $c.X = 12.5; $n.Cikartmalar.Add($c); $n.Git(1); $n.Git(0)
+    if ($n.BosSayfa -or $n.Cikartmalar[0].X -ne 12.5) { throw 'Sticker lost' }
+    $n.Git(1); if ($n.Cikartmalar -or -not $n.Onceki[0].Cikartmalar) { throw 'Sticker on the wrong page' }
     'OK'
 } finally { [IO.Directory]::Delete($dir, $true) }

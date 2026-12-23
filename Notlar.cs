@@ -42,6 +42,8 @@ public class Sayfa
     [DataMember] public bool Liste;
     // Resimler klasöründeki dosya adları; resim yoksa null.
     [DataMember] public List<string> Resimler;
+    // Yoksa null.
+    [DataMember] public List<Cikartma> Cikartmalar;
     // Kağıda basılı numara; sayfa yırtılsa da değişmez.
     [DataMember] public int Numara = 1;
     // Sayfanın solundaki renkli ayraç: null ise yoktur, "" ise başlıksızdır.
@@ -50,9 +52,17 @@ public class Sayfa
     // Sayfayı Claude eklediyse sunucudaki sıra numarası; aynı not ikinci kez eklenmesin diye saklanır.
     [DataMember] public string GelenId;
 
-    public bool BosSayfa { get { return Ayrac == null && string.IsNullOrWhiteSpace(Metin) && (Resimler == null || Resimler.Count == 0); } }
+    public bool BosSayfa { get { return Ayrac == null && string.IsNullOrWhiteSpace(Metin) && (Resimler == null || Resimler.Count == 0) && (Cikartmalar == null || Cikartmalar.Count == 0); } }
 
-    public void Al(Sayfa s) { Metin = s.Metin; Bicim = s.Bicim; Liste = s.Liste; Resimler = s.Resimler; Numara = s.Numara; Ayrac = s.Ayrac; AyracRenk = s.AyracRenk; GelenId = s.GelenId; }
+    // İçindekilerde görünen ad: ayracın başlığı, yoksa ilk dolu satır.
+    public string SayfaAdi()
+    {
+        if (!string.IsNullOrWhiteSpace(Ayrac)) return Ayrac.Trim();
+        return (Metin ?? "").Split('\n').Select(x => (x.StartsWith("☑ ") ? x.Substring(2) : x).Trim()).FirstOrDefault(x => x != "")
+            ?? (Resimler != null && Resimler.Count > 0 ? "(resim)" : Cikartmalar != null && Cikartmalar.Count > 0 ? "(çıkartma)" : "(boş sayfa)");
+    }
+
+    public void Al(Sayfa s) { Metin = s.Metin; Bicim = s.Bicim; Liste = s.Liste; Resimler = s.Resimler; Cikartmalar = s.Cikartmalar; Numara = s.Numara; Ayrac = s.Ayrac; AyracRenk = s.AyracRenk; GelenId = s.GelenId; }
 
     // Türkçe küçük harf; ı ile i aynı sayılır, ö/ş gibi işaretleri IgnoreNonSpace eler.
     static string Sade(string s) { return s.ToLower(CultureInfo.GetCultureInfo("tr-TR")).Replace('ı', 'i'); }
@@ -92,6 +102,8 @@ public class Not : Sayfa
     // Tekrar kaç günde bir olduğudur (0: yok). Ertelendi, tekrarın asıl saatini bozmadan bir sonraki uyarıyı kaydırır.
     [DataMember] public int Tekrar;
     [DataMember] public string Ertelendi;
+    // Yırtık kağıt kapak cebinde: penceresi yoktur.
+    [DataMember] public bool Cepte;
 
     // Açık sayfanın defterde kalanlar arasındaki sırası, 0'dan başlar.
     public int Sira { get { return Onceki == null ? 0 : Onceki.Count; } }
@@ -166,6 +178,18 @@ public class Not : Sayfa
         Artiklar.Remove(k.Iz);
     }
 
+    // Başka defterden gelen kağıdı yeni numarayla sona takar ve o sayfayı açar.
+    public void SonaTak(Not k)
+    {
+        var t = Tumu();
+        for (; t.Count > 0 && t[t.Count - 1].BosSayfa; t.RemoveAt(t.Count - 1)) if (t[t.Count - 1].Numara == SonNumara) SonNumara--;
+        var s = new Sayfa();
+        s.Al(k);
+        s.Numara = ++SonNumara;
+        t.Add(s);
+        Yerlestir(t, t.Count - 1);
+    }
+
     // Açık sayfa değişmeden defterin sonuna sayfa ekler.
     public void SonaEkle(string metin, string gelenId = null)
     {
@@ -186,6 +210,9 @@ public class Not : Sayfa
 
     public bool Eslesir(string aranan) { return Gecer(Baslik, aranan) || Tumu().Any(s => Gecer(s.Metin, aranan)); }
 }
+
+// Ay yaprağında bir güne düşen kayıt. Son: son tarih, değilse hatırlatıcı.
+public class Olay { public Not Not; public DateTime An; public bool Son; }
 
 public static class Gun
 {
@@ -235,6 +262,23 @@ public static class Gun
         }
         return !n.Hatirlatildi && Uyari(n) <= DateTime.Now;
     }
+
+    // O güne düşen son tarihler, sonra saat sırasıyla hatırlatıcılar. Tekrarlayan, kurulduğu günden sonraki her gününde görünür.
+    public static List<Olay> Olaylar(IEnumerable<Not> notlar, DateTime gun)
+    {
+        var bulunan = new List<Olay>();
+        foreach (var n in notlar.Where(n => n.Silindi == null && n.Iz == 0))
+        {
+            if (Oku(n.SonTarih) == gun) bulunan.Add(new Olay { Not = n, An = gun, Son = true });
+            var h = SaatliOku(n.Hatirlatma);
+            if (h == null) continue;
+            var u = n.Tekrar > 0 ? h.Value : Uyari(n).Value;
+            int fark = (gun - u.Date).Days;
+            if (fark == 0 || n.Tekrar > 0 && fark > 0 && fark % n.Tekrar == 0) bulunan.Add(new Olay { Not = n, An = gun + u.TimeOfDay });
+        }
+        return bulunan.OrderBy(o => !o.Son).ThenBy(o => o.An).ToList();
+    }
+
     public static string Kalan(int gun)
     {
         return gun == 0 ? "Bugün" : gun == 1 ? "Yarın" : gun > 0 ? gun + " gün kaldı" : -gun + " gün geçti";
@@ -284,49 +328,71 @@ public static class Depo
     }
 }
 
-// Kutudaki bağlantıların altını çizer, tıklanınca tarayıcıda açar.
+// Kutudaki bağlantıların altını çizer, tıklanınca tarayıcıda açar. Tarihleri noktalı çizer, tıklanınca hatırlatıcı kurdurur.
+// "=" ile biten hesabın sonucunu satırın ucuna yazar; sonuç metne girmez.
 public class Baglantilar : Adorner
 {
     // Sondaki noktalama bağlantıya girmez; kapanan ayraç yalnızca bağlantı içinde açılmışsa girer.
     static readonly Regex desen = new Regex(
         @"\b(?:https?://|www\.)(?:[^\s<>""()]|\([^\s<>""()]*\))*(?:\([^\s<>""()]*\)|[^\s<>""'.,;:!?()\[\]…])", RegexOptions.IgnoreCase);
     static readonly Pen cizgi = new Pen(Brushes.MediumBlue, 1);
+    static readonly Brush kursun = new SolidColorBrush(Color.FromRgb(96, 92, 108));
+    static readonly Pen noktali = new Pen(new SolidColorBrush(Color.FromRgb(190, 60, 110)), 1.6) { DashStyle = new DashStyle(new double[] { 1.2, 2.2 }, 0), DashCap = PenLineCap.Round };
     readonly Yazi kutu;
+    readonly Action<DateTime> kur;
+    readonly ToolTip ipucu;
+    // "Yarın" gibi sözler yalnızca yazıldığı gün anlamlıdır; eski sayfada işaretlenmez.
+    DateTime yazildi;
     string basilan;
 
     public static IEnumerable<Match> Bul(string s) { return desen.Matches(s).Cast<Match>(); }
 
-    public static void Ekle(Yazi kutu)
+    // kur null ise tarihlere bakılmaz.
+    public static void Ekle(Yazi kutu, Action<DateTime> kur)
     {
         RoutedEventHandler ekle = null;
         ekle = (s, e) =>
         {
             kutu.Loaded -= ekle;
             var katman = AdornerLayer.GetAdornerLayer(kutu);
-            if (katman != null) katman.Add(new Baglantilar(kutu));
+            if (katman != null) katman.Add(new Baglantilar(kutu, kur));
         };
         kutu.Loaded += ekle;
     }
 
-    Baglantilar(Yazi k) : base(k)
+    Baglantilar(Yazi k, Action<DateTime> kur) : base(k)
     {
         kutu = k;
+        this.kur = kur;
+        ipucu = new ToolTip { PlacementTarget = k, Placement = PlacementMode.Mouse };
         IsHitTestVisible = false;
         // Harf yerleri ancak yerleşimden sonra bellidir.
         Action ciz = () => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(InvalidateVisual));
-        k.TextChanged += (s, e) => ciz();
+        k.TextChanged += (s, e) => { yazildi = DateTime.Today; ipucu.IsOpen = false; ciz(); };
         k.SizeChanged += (s, e) => ciz();
         k.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) => ciz()));
         k.PreviewMouseMove += (s, e) =>
         {
-            if (Uzerinde(e) != null) k.Cursor = Cursors.Hand; else k.ClearValue(CursorProperty);
+            var t = TarihUstunde(e);
+            if (t != null) ipucu.Content = "Hatırlatıcı kur: " + t.An.ToString("d MMMM yyyy dddd HH:mm", CultureInfo.GetCultureInfo("tr-TR"));
+            ipucu.IsOpen = t != null;
+            if (t != null || Uzerinde(e) != null) k.Cursor = Cursors.Hand; else k.ClearValue(CursorProperty);
         };
-        k.PreviewMouseLeftButtonDown += (s, e) => basilan = Uzerinde(e);
+        k.MouseLeave += (s, e) => ipucu.IsOpen = false;
+        k.Unloaded += (s, e) => ipucu.IsOpen = false;
+        TarihIzi basilanTarih = null;
+        k.PreviewMouseLeftButtonDown += (s, e) => { basilan = Uzerinde(e); basilanTarih = TarihUstunde(e); };
         k.PreviewMouseLeftButtonUp += (s, e) =>
         {
             string b = basilan;
             basilan = null;
+            var t = basilanTarih;
+            basilanTarih = null;
             if (b != null && k.Selection.IsEmpty && Uzerinde(e) == b) Ac(b);
+            var u = t == null || !k.Selection.IsEmpty ? null : TarihUstunde(e);
+            if (u == null || u.Bas != t.Bas) return;
+            ipucu.IsOpen = false;
+            kur(u.An);
         };
         ciz();
     }
@@ -335,6 +401,18 @@ public class Baglantilar : Adorner
     {
         int i = kutu.HarfNo(e.GetPosition(kutu));
         return i < 0 ? null : Bul(kutu.Text).Where(m => i >= m.Index && i < m.Index + m.Length).Select(m => m.Value).FirstOrDefault();
+    }
+
+    IEnumerable<TarihIzi> Tarihler()
+    {
+        return kur == null ? Enumerable.Empty<TarihIzi>() : Tarih.Bul(kutu.Text, DateTime.Now).Where(t => !t.Goreli || yazildi == DateTime.Today);
+    }
+
+    TarihIzi TarihUstunde(MouseEventArgs e)
+    {
+        if (kur == null) return null;
+        int i = kutu.HarfNo(e.GetPosition(kutu));
+        return i < 0 ? null : Tarihler().FirstOrDefault(t => i >= t.Bas && i < t.Bas + t.Boy);
     }
 
     static void Ac(string b)
@@ -346,21 +424,36 @@ public class Baglantilar : Adorner
     protected override void OnRender(DrawingContext dc)
     {
         dc.PushClip(new RectangleGeometry(new Rect(kutu.RenderSize)));
-        foreach (var m in Bul(kutu.Text))
+        foreach (var m in Bul(kutu.Text)) if (!AltiniCiz(dc, cizgi, m.Index, m.Length)) break;
+        foreach (var t in Tarihler()) if (!AltiniCiz(dc, noktali, t.Bas, t.Boy)) break;
+        foreach (var x in Hesap.Bul(kutu.Text))
         {
-            // Harf harf değil satır satır çizilir; ekranın altında kalan bağlantılara bakılmaz.
-            var son = kutu.Yer(m.Index + m.Length);
-            for (var a = kutu.Yer(m.Index); a != null && a.CompareTo(son) < 0; )
-            {
-                var h = a.GetCharacterRect(LogicalDirection.Forward);
-                if (h.Top > kutu.ActualHeight) { dc.Pop(); return; }
-                var alt = a.GetLineStartPosition(1);
-                var b = (alt == null || alt.CompareTo(son) > 0 ? son : alt).GetCharacterRect(LogicalDirection.Backward);
-                if (h.Bottom > 0 && b.X > h.X) dc.DrawLine(cizgi, new Point(h.X, h.Bottom - 5), new Point(b.X, h.Bottom - 5));
-                a = alt;
-            }
+            var r = kutu.Yer(x.Yer).GetCharacterRect(LogicalDirection.Backward);
+            if (r.Top > kutu.ActualHeight) break;
+            var y = new FormattedText(x.Yazi, CultureInfo.GetCultureInfo("tr-TR"), FlowDirection.LeftToRight,
+                new Typeface(kutu.FontFamily, FontStyles.Italic, FontWeights.SemiBold, FontStretches.Normal), kutu.FontSize, kursun);
+            // Satırın ucunda yer yoksa sonuç sağ kenara dayanır, altındaki yazıyı örter.
+            var p = new Point(Math.Max(0, Math.Min(r.Right + 6, kutu.ActualWidth - y.Width - 6)), r.Top + (r.Height - y.Height) / 2);
+            if (p.X < r.Right) dc.DrawRoundedRectangle(Brushes.White, null, new Rect(p.X - 3, p.Y, y.Width + 6, y.Height), 4, 4);
+            dc.DrawText(y, p);
         }
         dc.Pop();
+    }
+
+    // Harf harf değil satır satır çizilir. Ekranın altına geçildiyse false döner, kalanlara bakılmaz.
+    bool AltiniCiz(DrawingContext dc, Pen kalem, int bas, int boy)
+    {
+        var son = kutu.Yer(bas + boy);
+        for (var a = kutu.Yer(bas); a != null && a.CompareTo(son) < 0; )
+        {
+            var h = a.GetCharacterRect(LogicalDirection.Forward);
+            if (h.Top > kutu.ActualHeight) return false;
+            var alt = a.GetLineStartPosition(1);
+            var b = (alt == null || alt.CompareTo(son) > 0 ? son : alt).GetCharacterRect(LogicalDirection.Backward);
+            if (h.Bottom > 0 && b.X > h.X) dc.DrawLine(kalem, new Point(h.X, h.Bottom - 5), new Point(b.X, h.Bottom - 5));
+            a = alt;
+        }
+        return true;
     }
 }
 
@@ -632,7 +725,7 @@ public partial class NotPenceresi : Window
     }
 
     static readonly CultureInfo tr = CultureInfo.GetCultureInfo("tr-TR");
-    const string Bitti = "☑ ";
+    public const string Bitti = "☑ ";
     public readonly Not not;
     readonly Uygulama app;
     readonly Border alan = new Border();
@@ -772,7 +865,7 @@ public partial class NotPenceresi : Window
         kalan.MouseLeftButtonDown += (s, e) => Surukle();
         govde.Children.Add(kalan);
         DockPanel.SetDock(hatirlat, Dock.Top);
-        hatirlat.Click += (s, e) => { if (not.Hatirlatildi) HatirlatmaKapat(); else HatirlatmaSec(); };
+        hatirlat.Click += (s, e) => { if (not.Hatirlatildi) HatirlatmaKapat(); else HatirlatmaSec(null); };
         govde.Children.Add(hatirlat);
         DockPanel.SetDock(ertele, Dock.Top);
         ErteleDugmesi("10 dk sonra", () => DateTime.Now.AddMinutes(10));
@@ -783,6 +876,11 @@ public partial class NotPenceresi : Window
         alt.Children.Add(sayfaNo);
         if (!YirtikSayfa)
         {
+            sayfaNo.Background = Brushes.Transparent;
+            sayfaNo.Cursor = Cursors.Hand;
+            sayfaNo.ToolTip = "İçindekiler";
+            sayfaNo.MouseLeftButtonDown += (s, e) => e.Handled = true;
+            sayfaNo.MouseLeftButtonUp += (s, e) => { e.Handled = true; if (acikYaprak == Yaprak.Yok) YaprakAc(Yaprak.Icindekiler); else SayfaCevir(true, true); };
             oncekiSayfa = SayfaKarosu(Simge.Sol(), "Önceki sayfa (Ctrl+Page Up)", () => SayfaCevir(false));
             alt.Children.Insert(0, oncekiSayfa);
             alt.Children.Add(SayfaKarosu(Simge.Sag(), "Sonraki sayfa (Ctrl+Page Down)", () => SayfaCevir(true)));
@@ -791,24 +889,29 @@ public partial class NotPenceresi : Window
         govde.Children.Add(alt);
         DockPanel.SetDock(resimAlani, Dock.Bottom);
         resimAlani.Content = resimler;
-        govde.Children.Add(resimAlani);
+        sayfaYuzu.Children.Add(resimAlani);
         alan.Background = Brushes.Transparent;
         alan.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) =>
         {
             // Madde kutularının kendi içindeki kaydırma çizgileri oynatmasın.
             if (not.Liste && e.OriginalSource != kaydirma) return;
             cizgiler.Viewport = new Rect(0, Pay - e.VerticalOffset, SatirBoyu, SatirBoyu);
+            CikartmaYerlestir();
         }));
         var yuzey = new Grid();
         yuzey.Children.Add(new AdornerDecorator { Child = alan });
+        yuzey.Children.Add(cikartmalar);
         yuzey.Children.Add(silgi);
+        CikartmaKur();
         SutunKur();
         // Desen ayarların altından da geçsin.
         var yaziYeri = new DockPanel { Background = cizgiler };
         DockPanel.SetDock(sutun, Dock.Right);
         yaziYeri.Children.Add(sutun);
         yaziYeri.Children.Add(yuzey);
-        govde.Children.Add(yaziYeri);
+        sayfaYuzu.Children.Add(yaziYeri);
+        govde.Children.Add(new Grid { Children = { sayfaYuzu, yaprak } });
+        WindowChrome.SetIsHitTestVisibleInChrome(yaprak, true);
         // Çizgiler ve resimler yuvarlak köşeden taşmasın.
         govde.SizeChanged += (s, e) => govde.Clip = new RectangleGeometry(new Rect(e.NewSize), Kose, Kose);
         kagit.Child = govde;
@@ -863,6 +966,7 @@ public partial class NotPenceresi : Window
         kaydirma.Content = zemin;
         Icerik();
         ResimleriYaz();
+        CikartmalariYaz();
         SayfaNoYaz();
         KatlamayiUygula();
 
@@ -882,6 +986,7 @@ public partial class NotPenceresi : Window
         {
             if (Opacity < 1) SahneKapat();
             if (e.Key == Key.Escape && silgi.Acik) { e.Handled = true; silgi.Acik = false; }
+            if (e.Key == Key.Escape && yaprak.IsKeyboardFocusWithin) { e.Handled = true; SayfaCevir(true, true); }
             if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; app.YeniNot(this); }
             else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; AramaAc(); }
             else if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && PanodaResimVar()) { e.Handled = true; ResimYapistir(); }
@@ -1015,7 +1120,9 @@ public partial class NotPenceresi : Window
     public void SayfaNoYaz()
     {
         sayfaNo.Text = YirtikSayfa ? not.Numara.ToString() : not.Numara + " / " + not.Tumu().Last().Numara;
-        if (oncekiSayfa != null) oncekiSayfa.IsEnabled = not.Sira > 0;
+        if (acikYaprak != Yaprak.Yok) sayfaNo.Text = yaprakAdlari[(int)acikYaprak];
+        // İlk sayfanın önünde içindekiler vardır.
+        if (oncekiSayfa != null) oncekiSayfa.IsEnabled = acikYaprak != Yaprak.Icindekiler;
         AyraclariYaz();
         if (YirtikSayfa) return;
         // Açık sayfanın ayracı (yoksa "+") sığmayan sütunda görünür kalsın.
@@ -1028,6 +1135,7 @@ public partial class NotPenceresi : Window
     {
         Icerik();
         ResimleriYaz();
+        CikartmalariYaz();
         SayfaNoYaz();
         ipucuYaz();
         parcalar.InvalidateVisual();
@@ -1070,22 +1178,31 @@ public partial class NotPenceresi : Window
             Koyu(renkler[not.Renk], 0.95f), 0.13, alttaki, iz, renkler[not.Renk]);
     }
 
-    void SayfaCevir(bool ileri)
+    // don: açık yapraktan, bırakılan sayfaya döner. Ay yaprağı ile cep iki yöne de oraya, içindekiler ilk sayfaya çevrilir.
+    void SayfaCevir(bool ileri, bool don = false)
     {
         if (cekiliyor) return;
         // Önce sahne kapanır: yarım kalan vazgeçme sayfa numarasını değiştirir.
         SahneKapat();
-        SayfayaGit(not.Sira + (ileri ? 1 : -1));
+        if (don || acikYaprak == Yaprak.Ay || acikYaprak == Yaprak.Cep) SayfayaGit(not.Sira);
+        else if (acikYaprak == Yaprak.Icindekiler) { if (ileri) SayfayaGit(0); }
+        else if (!ileri && not.Sira == 0) YaprakAc(Yaprak.Icindekiler);
+        else SayfayaGit(not.Sira + (ileri ? 1 : -1));
     }
 
     void SayfayaGit(int i)
     {
-        if (YirtikSayfa || not.Katli || i < 0 || i == not.Sira) return;
-        bool ileri = i > not.Sira;
+        if (YirtikSayfa || not.Katli || i < 0 || i == not.Sira && acikYaprak == Yaprak.Yok) return;
+        Cevir(i > not.Sira || acikYaprak != Yaprak.Yok, () => not.Git(i));
+    }
+
+    void Cevir(bool ileri, Action degistir)
+    {
         AramaKapat();
         var eski = Fotograf();
-        not.Git(i);
+        degistir();
         SayfaYenile();
+        Ses.Cal(Ses.Tur.Cevir);
         if (!Sahne.Acik) return;
         if (ileri) { SahneAc(eski, null, 0); sahne.Cevir(sahne.Kose); }
         else { SahneAc(Fotograf(), eski, 0); sahne.GeriGetir(); }
@@ -1094,6 +1211,7 @@ public partial class NotPenceresi : Window
 
     public void SayfayiBul(string aranan)
     {
+        YaprakKaldir();
         int i = Sayfa.Gecer(not.Metin, aranan) ? -1 : not.Tumu().FindIndex(s => Sayfa.Gecer(s.Metin, aranan));
         if (i >= 0)
         {
@@ -1173,6 +1291,7 @@ public partial class NotPenceresi : Window
         if (kopan != null) sahne.Tasi(p);
         else if (sahne.Cek(p))
         {
+            Ses.Cal(Ses.Tur.Yirt);
             kopan = not.Kopar(cekilenIz);
             kopan.En = ActualWidth - (Sol - Kenar);
             kopan.Boy = ActualHeight;
@@ -1192,11 +1311,17 @@ public partial class NotPenceresi : Window
         {
             var k = kopan;
             kopan = null;
-            Action koy = () => { if (!app.Kapaniyor) app.KagitAc(k); };
+            // Açık bir cebin üstüne bırakılan kağıt pencere açmadan cebe girer.
+            if (app.CepUstunde(this)) k.Cepte = true;
+            Action koy = () =>
+            {
+                if (app.Kapaniyor) return;
+                if (k.Cepte) { app.Degisti(); app.YapraklariYenile(); } else app.KagitAc(k);
+            };
             if (sahne == null) koy(); else sahne.Birak(koy);
         }
         else if (sahne == null) { not.Git(Math.Max(0, not.Sira - 1)); SayfaYenile(); }
-        else if (sahne.Son.Y < sahne.Kose.Y * 0.55) sahne.Cevir(sahne.Son);
+        else if (sahne.Son.Y < sahne.Kose.Y * 0.55) { Ses.Cal(Ses.Tur.Cevir); sahne.Cevir(sahne.Son); }
         else sahne.Vazgec(() => { not.Git(not.Sira - 1); SayfaYenile(); });
     }
 
@@ -1255,6 +1380,7 @@ public partial class NotPenceresi : Window
         bu.KapagiAc(bekle, Fotograf((UIElement)Content), new Rect(tas - Sol, -Spiral.Tasma, ActualWidth, ActualHeight), tas, kapan, () =>
         {
             acildi = true;
+            if (kapan) Ses.Cal(Ses.Tur.Kapak);
             sonra();
         });
         bu.Show();
@@ -1425,13 +1551,15 @@ public partial class NotPenceresi : Window
         ResizeMode = not.Katli ? ResizeMode.NoResize : ResizeMode.CanResize;
         kenar.ResizeBorderThickness = not.Katli ? new Thickness(0) : new Thickness(Sol + 5, 0, Kenar + 5, Kenar + 5);
         tutamak.Visibility = sayfaKosesi.Visibility = not.Katli ? Visibility.Collapsed : Visibility.Visible;
+        if (acikYaprak != Yaprak.Yok) sayfaKosesi.Visibility = Visibility.Hidden;
+        yaprak.IsEnabled = !not.Katli;
         // Yırtık sayfanın başlığı yoktur; şeridi yalnızca katlıyken ne olduğunu söyler.
         if (YirtikSayfa) { baslikYeri.IsEnabled = baslikYeri.IsHitTestVisible = false; baslikYeri.Visibility = not.Katli ? Visibility.Visible : Visibility.Collapsed; }
         if (not.Katli) { AramaKapat(); silgi.Acik = false; }
         SutunGoster();
         if (!YirtikSayfa) ayracYeri.Visibility = not.Katli ? Visibility.Collapsed : Visibility.Visible;
         // Görünmeyen kutular Tab ile odak almasın.
-        alan.IsEnabled = resimAlani.IsEnabled = !not.Katli;
+        alan.IsEnabled = resimAlani.IsEnabled = cikartmalar.IsEnabled = !not.Katli;
         ipucuYaz();
     }
 
@@ -1459,11 +1587,12 @@ public partial class NotPenceresi : Window
             using (var f = File.Create(yol)) yazici.Save(f);
 
             if (not.Katli) Katla();
+            YaprakKaldir();
             if (not.Resimler == null) not.Resimler = new List<string>();
             not.Resimler.Add(ad);
             ResimleriYaz();
-            // Resme yer açmak için not, ekrandan taşmayacak kadar uzar.
-            double pay = Math.Min(r.Height, r.Height * (Width - 16 - Sol - Kenar) / r.Width) + 8;
+            // Resme (bandı ve eğimiyle) yer açmak için not, ekrandan taşmayacak kadar uzar.
+            double pay = Math.Min(r.Height, r.Height * (Width - 16 - Sol - Kenar) / r.Width) + 34;
             Height = Math.Max(Height, Math.Min(Height + pay, CalismaAlani().Bottom - Top));
             app.Degisti();
         }
@@ -1488,7 +1617,7 @@ public partial class NotPenceresi : Window
                 b.CacheOption = BitmapCacheOption.OnLoad; // dosya kilitli kalmasın
                 b.UriSource = new Uri(yol);
                 b.EndInit();
-                oge = new Image { Source = b, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left };
+                oge = Bantla(b, ad);
                 oge.MouseLeftButtonDown += (s, e) => { if (e.ClickCount == 2) ResmiAc(yol); };
             }
             catch (Exception)
@@ -1496,7 +1625,6 @@ public partial class NotPenceresi : Window
                 b = null;
                 oge = new TextBlock { Text = "Resim açılamadı", Foreground = Brushes.DarkRed };
             }
-            AutomationProperties.SetName(oge, "Nottaki resim");
             oge.Margin = new Thickness(0, 4, 0, 0);
             var menu = new ContextMenu();
             if (b != null)
@@ -1533,7 +1661,8 @@ public partial class NotPenceresi : Window
         // Satır yüksekliği defter çizgilerininkidir.
         var k = new Yazi(metin, bicim, ad, SatirBoyu);
         TipiUygula(k);
-        Baglantilar.Ekle(k);
+        // Yırtık sayfanın hatırlatıcısı olmaz.
+        Baglantilar.Ekle(k, YirtikSayfa ? null : (Action<DateTime>)TarihtenKur);
         k.GotKeyboardFocus += (s, e) => { sonYazi = k; sutunYaz(); };
         k.SelectionChanged += (s, e) => { if (k == sonYazi) sutunYaz(); };
         var menu = new ContextMenu();
@@ -1586,6 +1715,7 @@ public partial class NotPenceresi : Window
     void Icerik()
     {
         silgi.Vazgec();
+        YaprakKaldir();
         satirlar.Children.Clear();
         if (not.Liste)
         {
@@ -1754,17 +1884,25 @@ public partial class NotPenceresi : Window
         menu.Items.Add(Oge("Katla (başlığa çift tıkla)", Katla, not.Katli));
         menu.Items.Add(Oge("Üstte tut", () => { not.Ustte = !not.Ustte; UstteYaz(); app.Degisti(); }, not.Ustte));
         menu.Items.Add(Oge("Yapılacaklar listesi", () => { not.Liste = !not.Liste; Icerik(); app.Degisti(); }, not.Liste));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(SablonMenusu());
+        menu.Items.Add(Oge("Çıkartma yapıştır…", () => Sonra(CikartmaSec)));
+        menu.Items.Add(new Separator());
         // Tarihler defterindir; yırtık sayfa geri takılınca kaybolmasınlar diye ona konmaz.
         // Pencere menü kapandıktan sonra açılmalı, yoksa menüyle birlikte kapanır.
         if (!YirtikSayfa)
         {
             menu.Items.Add(Oge("Son tarih…", () => Sonra(TarihSec), not.SonTarih != null));
-            menu.Items.Add(Oge("Hatırlatıcı…", () => Sonra(HatirlatmaSec), not.Hatirlatma != null));
+            menu.Items.Add(Oge("Hatırlatıcı…", () => Sonra(() => HatirlatmaSec(null)), not.Hatirlatma != null));
             if (!not.Katli) menu.Items.Add(Oge(not.Ayrac == null ? "Ayraç koy…" : "Ayracı düzenle…", () => Sonra(() =>
             {
                 if (not.Ayrac == null) AyracKoy(BaslikBoyu); else AyracDuzenle(not.Numara, BaslikBoyu);
             })));
+            menu.Items.Add(new Separator());
+            foreach (var y in new[] { Yaprak.Icindekiler, Yaprak.Ay, Yaprak.Cep }) { var hangi = y; menu.Items.Add(Oge(YaprakAdi(y), () => Sonra(() => YaprakAc(hangi)), acikYaprak == y)); }
+            menu.Items.Add(new Separator());
         }
+        else menu.Items.Add(Oge("Cebe koy", () => app.CebeKoy(this)));
         menu.Items.Add(Oge(YirtikSayfa ? "Sayfayı çöpe at" : "Defteri çöpe at", () => app.Sil(this, not)));
         menu.Items.Add(new Separator());
         app.OrtakMenu(menu);
@@ -1827,6 +1965,7 @@ public partial class NotPenceresi : Window
             acilan.IsOpen = false;
             Mouse.Capture(null);
             TarihYaz();
+            YaprakYenile();
             app.Degisti();
         };
         // Ok tuşları günler arasında gezer; seçimi Enter bitirir.
@@ -1844,18 +1983,27 @@ public partial class NotPenceresi : Window
         acilan.IsOpen = true;
     }
 
-    void HatirlatmaSec()
+    // Yazıda tıklanan tarih. Defterin tek hatırlatıcısı vardır; doluysa üstüne yazmadan önce sorar.
+    void TarihtenKur(DateTime t)
     {
-        var an = not.Hatirlatma == null ? DateTime.Now.AddHours(1) : not.Tekrar > 0 ? Gun.Sonraki(not) : Gun.Uyari(not).Value;
+        if (not.Hatirlatma == null) HatirlatmaKoy(t);
+        else if (not.Hatirlatma != Gun.SaatliYaz(t)) Sonra(() => HatirlatmaSec(t));
+    }
+
+    // oneri: yazıdan gelen tarih, yoksa null.
+    void HatirlatmaSec(DateTime? oneri)
+    {
+        var an = oneri != null ? oneri.Value : not.Hatirlatma == null ? DateTime.Now.AddHours(1) : not.Tekrar > 0 ? Gun.Sonraki(not) : Gun.Uyari(not).Value;
         var takvim = Takvim(an.Date);
         // Takvim fareyi tutar; bırakılmazsa saat kutusuna ilk tıklama boşa gider.
         takvim.SelectedDatesChanged += (s, e) => Mouse.Capture(null);
         var saat = new TextBox { Text = an.ToString("HH:mm", CultureInfo.InvariantCulture), FontSize = 15, Margin = new Thickness(6), Padding = new Thickness(3), Background = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), BorderBrush = new SolidColorBrush(Color.FromArgb(95, 70, 80, 125)) };
         AutomationProperties.SetName(saat, "Saat");
         var uyari = new TextBlock { Text = "Saat (örnek 14:30)", Foreground = Brushes.Black, Margin = new Thickness(6, 0, 6, 0) };
+        if (oneri != null) uyari.Text = "Şimdiki silinir: " + Gun.Uyari(not).Value.ToString("d MMMM HH:mm", tr);
         var tekrar = new[] { 0, 1, 7 }.Select((gun, i) => new RadioButton
         {
-            Content = new[] { "Bir kez", "Her gün", "Her hafta" }[i], Tag = gun, IsChecked = not.Tekrar == gun,
+            Content = new[] { "Bir kez", "Her gün", "Her hafta" }[i], Tag = gun, IsChecked = (oneri != null ? 0 : not.Tekrar) == gun,
             Foreground = Brushes.Black, Margin = new Thickness(6, 0, 6, 4)
         }).ToList();
         var kur = new Button { Content = "Hatırlatıcı kur", Padding = new Thickness(6), IsDefault = true };
@@ -1909,6 +2057,7 @@ public partial class NotPenceresi : Window
         not.Hatirlatma = t == null ? null : Gun.SaatliYaz(t.Value);
         not.Hatirlatildi = false;
         TarihYaz();
+        YaprakYenile();
         app.Degisti();
     }
 
@@ -2210,14 +2359,15 @@ public partial class Uygulama : Application{
         tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) Goster(false); };
         tepsi.Visible = true;
 
+        Ses.Acik = File.Exists(SeslerAcik);
         CopuTemizle();
         int sira = 0;
         // Hepsi kenara yapışıksa biri yine açılır ki programın açıldığı görünsün.
         var ilk = notlar.Where(n => n.Silindi == null && n.Iz == 0).OrderBy(n => n.Kenarda != 0).FirstOrDefault();
         if (ilk != null) { ilk.Kenarda = 0; Ortala(ilk); }
         // Ortadaki defter en son açılır ki ötekilerin üstünde dursun.
-        foreach (var n in notlar.Where(n => n.Silindi == null).OrderBy(n => n == ilk)) new NotPenceresi(n, this).KapakliAc(n.Iz == 0 && n != ilk ? ++sira : 0);
-        if (notlar.All(n => n.Silindi != null)) YeniNot(null, "", true);
+        foreach (var n in notlar.Where(n => n.Silindi == null && !n.Cepte).OrderBy(n => n == ilk)) new NotPenceresi(n, this).KapakliAc(n.Iz == 0 && n != ilk ? ++sira : 0);
+        if (notlar.All(n => n.Silindi != null || n.Cepte)) YeniNot(null, "", true);
         saat.Tick += (s, e) => SaatiIsle();
         saat.Start();
         KisayoluKur();
@@ -2338,7 +2488,16 @@ public partial class Uygulama : Application{
     public void NotuAc(Not n, string aranan)
     {
         var p = Windows.OfType<NotPenceresi>().FirstOrDefault(x => x.not == n);
-        if (p == null) return;
+        if (p == null)
+        {
+            if (!n.Cepte) return;
+            // Cepteki kağıdın penceresi yoktur; son kullanılan defterin cebi açılır, defter yoksa kağıt cepten çıkar.
+            var d = Windows.OfType<NotPenceresi>().Where(x => x.not.Iz == 0).OrderBy(x => x.IsActive).ThenBy(x => x.IsVisible).LastOrDefault();
+            if (d == null) { CeptenAl(n, null); return; }
+            d.OneGetir();
+            d.CepAc();
+            return;
+        }
         p.OneGetir();
         p.SayfayiBul(aranan);
     }
@@ -2385,6 +2544,7 @@ public partial class Uygulama : Application{
         menu.Items.Add(NotPenceresi.Oge("Windows ile başlat", () => BaslangicYaz(!acik), acik));
         bool sagAcik = !File.Exists(SagTikKapali);
         menu.Items.Add(NotPenceresi.Oge("Her programda sağ tıkta \"Nota ekle\"", () => SagTikYaz(!sagAcik), sagAcik));
+        menu.Items.Add(NotPenceresi.Oge("Kağıt sesleri", () => SesleriYaz(!Ses.Acik), Ses.Acik));
     }
 
     void SagTikYaz(bool acik)
@@ -2429,6 +2589,7 @@ public partial class Uygulama : Application{
     void GeriAl(Not n)
     {
         n.Silindi = null;
+        n.Cepte = false;
         if (!notlar.Contains(n)) notlar.Add(n);
         var p = new NotPenceresi(n, this);
         p.Show();
@@ -2507,9 +2668,14 @@ public partial class Uygulama : Application{
             n.Silindi = Gun.Yaz(DateTime.Today);
             notlar.Add(n);
         }
-        p.Tag = "silindi"; // Closing gizlemek yerine kapatsın
-        p.Close();
+        // Cepteki kağıdın penceresi yoktur.
+        if (p != null)
+        {
+            p.Tag = "silindi"; // Closing gizlemek yerine kapatsın
+            p.Close();
+        }
         Degisti();
+        YapraklariYenile();
     }
 
     // Kapak gizliyken gösterilen her defterde açılır; hepsi: program yeniden başlatılmak istendi, görünenlerde de açılır.

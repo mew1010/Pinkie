@@ -281,9 +281,23 @@ public partial class NotPenceresi
             try
             {
                 var b = BitmapFrame.Create(new Uri(app.ResimYolu(ad)), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-                ic.Children.Add(new Image { Source = b, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) });
+                var resim = Bantla(b, ad);
+                resim.Margin = new Thickness(0, 8, 0, 0);
+                ic.Children.Add(resim);
             }
             catch (Exception) { ic.Children.Add(new TextBlock { Text = "Resim açılamadı", Foreground = Brushes.DarkRed }); }
+        }
+        var ust = new Canvas();
+        // Ekrandaki gibi: yazısı silinmiş yerde kalan çıkartma sayfayı uzatmasın.
+        ic.Measure(new Size(en, double.PositiveInfinity));
+        double sinir = Math.Max(ic.DesiredSize.Height, Math.Max(EnAzBoy, not.Boy) - Spiral.Tasma - Kenar - AltBoyu);
+        foreach (var c in s.Cikartmalar ?? new List<Cikartma>())
+        {
+            var r_ = Cikartma.Resim(c.Tur);
+            r_.RenderTransform = new RotateTransform(c.Aci, Cikartma.Boy / 2, Cikartma.Boy / 2);
+            CikartmaYeri(r_, c, en, sinir, 0);
+            ust.MinHeight = Math.Max(ust.MinHeight, Canvas.GetTop(r_) + Cikartma.Boy);
+            ust.Children.Add(r_);
         }
         var tum = new DockPanel { Background = new SolidColorBrush(renkler[not.Renk]), Width = en, MinHeight = Math.Max(EnAzBoy, not.Boy) - Spiral.Tasma - Kenar };
         Action<UIElement, Dock> ekle = (x, yer) => { DockPanel.SetDock(x, yer); tum.Children.Add(x); };
@@ -295,7 +309,7 @@ public partial class NotPenceresi
         ekle(new TextBlock { Text = s.Numara.ToString(), FontFamily = yaziTipi, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = koyu, TextAlignment = TextAlignment.Center, Height = AltBoyu, Padding = new Thickness(0, 7, 0, 0) }, Dock.Bottom);
         tum.Children.Add(new Border
         {
-            Child = ic,
+            Child = new Grid { Children = { ic, ust } },
             Background = new DrawingBrush(Desen(not.Kagit))
             {
                 TileMode = TileMode.Tile, ViewboxUnits = BrushMappingMode.Absolute, ViewportUnits = BrushMappingMode.Absolute,
@@ -332,7 +346,7 @@ public partial class NotPenceresi
         finally { ResizeMode = eski; }
         // Yalnızca tıklandıysa yerinden oynamaz.
         if (Left == x && Top == y) return false;
-        if (KenaraYapis()) return true;
+        if (CebeBirak() || KenaraYapis()) return true;
         Birles();
         return !IsEnabled;
     }

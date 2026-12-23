@@ -12,6 +12,7 @@ public static class Simge
     public static UIElement Arti(double boy = 18) { return Kur(boy, Cizgi("M12,4.8V19.2 M4.8,12H19.2", 3.2)); }
     public static UIElement Carpi(double boy = 18) { return Kur(boy, Cizgi("M6.3,6.3L17.7,17.7 M17.7,6.3L6.3,17.7", 3.2)); }
     public static UIElement Sol() { return Kur(14.667, Cizgi("M14.6,6L8.6,12L14.6,18", 3)); }
+    public static UIElement Disari() { return Kur(17, Cizgi("M10,6H6V18H18V14 M12.4,11.6L19,5 M13.4,5H19V10.6", Kalin)); }
     public static UIElement Sag() { return Kur(14.667, Cizgi("M9.4,6L15.4,12L9.4,18", 3)); }
     public static UIElement Buyut() { return Kur(18, Cizgi("M2.4,19.4L8.2,4.8L14,19.4 M4.6,14.667H11.8 M19.6,3.4V9.8 M16.4,6.6H22.8", Kalin)); }
     public static UIElement Kucult() { return Kur(18, Cizgi("M3.6,19.4L8.2,8.4L12.8,19.4 M5.4,15.6H11 M16.4,9.2H22.8", Kalin)); }

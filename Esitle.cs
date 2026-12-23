@@ -150,7 +150,7 @@ public partial class Uygulama
         if (d != null)
         {
             d.SonaEkle(g.Metin, g.Id);
-            foreach (var p in Windows.OfType<NotPenceresi>().Where(p => p.not == d)) p.SayfaNoYaz();
+            foreach (var p in Windows.OfType<NotPenceresi>().Where(p => p.not == d)) { p.SayfaNoYaz(); p.YaprakYenile(); }
             Degisti();
         }
         // Defter bu arada silinmiş ya da adı değişmiş olabilir; not kaybolmasın diye yeni defter olur.

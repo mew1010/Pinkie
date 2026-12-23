@@ -10,7 +10,10 @@ Sürüm: 0.1.0
 - Dört yazı tipi, dört kalem rengi, fosforlu kalem, kalın, italik, altı çizili ve silgi.
 - Yapılacaklar listesi, son tarih, hatırlatıcı.
 - Sayfa ayraçları, kağıt türleri, defter renkleri.
-- `Ctrl+V` ile resim yapıştırma.
+- `Ctrl+V` ile resim yapıştırma; resimler sayfada bantlı durur. Sekiz çeşit çıkartma.
+- Sayfa şablonları: alışveriş, haftalık plan, toplantı notu ve kendi sayfaların.
+- `=` ile biten satırda hesap, yazıdaki tarihten hatırlatıcı kurma.
+- İçindekiler, ay yaprağı, yırtılan kağıtlar için kapak cebi, isteğe bağlı kağıt sesleri.
 - Ekran kenarına yapışma, başlığa çift tıklayınca katlanma, üstte tutma.
 - Sayfayı PNG, defteri PDF olarak kaydetme.
 - Bütün notlarda arama ve çöp kutusu.
@@ -35,7 +38,7 @@ Betik `Pinkie.exe` dosyasını üretir, ardından kayıt ve yükleme testlerini 
 
 ## Notlar nerede
 
-Belgeler klasöründeki `Yapışkan Notlar` klasöründe: yazılar `notlar.json`, resimler `Resimler`. Notlar bilgisayardan çıkmaz; aşağıdaki eşitleme ayarlanırsa yazılar (resimler hariç) kendi sunucuna gider.
+Belgeler klasöründeki `Yapışkan Notlar` klasöründe: yazılar `notlar.json`, kendi şablonların `sablonlar.json`, resimler `Resimler`. Notlar bilgisayardan çıkmaz; aşağıdaki eşitleme ayarlanırsa yazılar (resimler hariç) kendi sunucuna gider.
 
 ## Claude'a okutma (isteğe bağlı)
 
