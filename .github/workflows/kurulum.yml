@@ -172,7 +172,7 @@ jobs:
           if (-not (Ustteki) -or -not (Onde)) { throw 'bilgi kutusu pencerenin arkasında' }
           Fare 600 550; Start-Sleep 2
           if (Onde) { throw 'fare gidince arkaya dönmedi' }
-          Fare ($orta - 86) ($ust + 35) -Tikla; Fare ($orta - 94) ($ust + 91) -Tikla; Resim 'eskiayar'
+          Fare ($orta + 58) ($ust + 35); Fare ($orta - 86) ($ust + 35) -Tikla; Fare ($orta - 94) ($ust + 91) -Tikla; Resim 'eskiayar'
           if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
           Fare 600 550; Start-Sleep 5; Resim 'eskikucuk'
           Fare 60 ($ust + 38); Resim 'eskibuyuk'
