@@ -7,7 +7,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Pinkie** | Spiralli not defteri |
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 
-Sürüm: 0.3.0
+Sürüm: 0.4.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye sağ tıklayıp **Widget seç…** ile açılır.
 
@@ -46,10 +46,10 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 
 ## Limitler
 
-- Ekranın kenarına yapışık küçük bir siyah nokta olarak durur; fare gelince açılır, gidince toplanır.
-- Hesap başına bir halka: en kısa limitin (5 saatlik) yüzdesi. Halkanın üstüne gelince 5 saatlik ve haftalık yüzde ile sıfırlanma saati yana açılır; halkaya tıklayınca açık kalır.
+- Ekranın kenarına yapışık siyah bir çubuk olarak durur. İstersen fare yokken küçük bir noktaya toplanır (Ayarlar › Fare yokken › Nokta).
+- Hesap başına bir halka: en kısa limitin (5 saatlik) yüzdesi. Halkanın üstüne gelince 5 saatlik ve haftalık yüzde ile sıfırlanma saati açılır; halkaya tıklayınca açık kalır.
 - Alttaki dişli paneli açar: bütün limitler, son 7 gün, ayarlar.
-- Sürükleyince ekranın sağ ya da sol kenarına, istediğin yüksekliğe yapışır.
+- Sürükleyince ekranın sağ, sol ya da üst kenarında istediğin yere yapışır.
 - Tempo çizgisi: limit süresine eşit yayılsa doluluğun şu an olacağı yer.
 - %70, %90 ve sıfırlanma bildirimleri; saatin yanındaki simgede yüzde.
 - Ayarlar: boş dururken nokta ya da halkalar, yenileme aralığı, saat ya da geri sayım, boyut, saydamlık, hesap gizleme, bildirimler, hep üstte. Tam ekran oyun ve videoda gizlenir.

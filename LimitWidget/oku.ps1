@@ -269,6 +269,7 @@ function Read-Limits($names = $accounts) {
       Gemini { ConvertFrom-GeminiUsage (Wait-Json $app[$name]) }
       ChatGPT { ConvertFrom-CodexUsage (Receive-Codex $app[$name] 2) }
     }
+    foreach ($limit in $limits) { foreach ($key in 'model', 'reset') { if ($null -eq $limit.$key) { $limit.$key = $null } } } # Boş boru sonucu JSON'a {} diye yazılır (PowerShell 5.1); gerçek null olsun.
     $data.$name = [pscustomobject]@{ plan = $plan[$name]; limits = @($limits) }
   }
   foreach ($step in $start, $usage, $finish) {

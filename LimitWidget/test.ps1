@@ -14,6 +14,12 @@ Assert-Equal (Read-Reset 'yakında' $now) $null
 
 $rows = ConvertFrom-ClaudeUsage "You are currently using your subscription`r`n`r`nCurrent session: 34.5% used · resets 8pm (Europe/Istanbul)`r`nCurrent week (all models): 9% used · resets Dec 30, 12pm (Europe/Istanbul)`nCurrent week (Sonnet only): 0% used" $now
 Assert-Equal (($rows | ForEach-Object { "$($_.window)/$($_.model)/$($_.used)/$([bool]$_.reset)" }) -join ' ') '5h//34.5/True weekly//9/True weekly/Sonnet/0/False'
+# Widgy.exe'nin gördüğü: "model" boşken genel limit sayılmalı (PowerShell 5.1 onu {} yazar).
+$json = [pscustomobject]@{ claude = [pscustomobject]@{ plan = 'Claude Pro'; limits = @($rows) } } | ConvertTo-Json -Depth 6 -Compress
+Write-Host "JSON: $json"
+$seen = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$PSScriptRoot\..\Widgy.exe")).GetType('LimitWidget')::Coz([Text.Encoding]::UTF8.GetBytes($json)).Claude
+Assert-Equal $seen.Asil.Dolu 34.5
+Assert-Equal $seen.Genel('weekly').Dolu 9
 $failed = try { ConvertFrom-ClaudeUsage 'Failed to load usage data' $now; $false } catch { $true }
 Assert-Equal $failed $true
 

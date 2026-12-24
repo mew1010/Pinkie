@@ -90,6 +90,7 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $ad $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
@@ -139,6 +140,12 @@ jobs:
           $sol = $a.Width - 30; $dip = 0.6 * $a.Height
           Fare $sol 50; [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); foreach ($y in 150, ($dip - 60), ($dip - 1)) { Fare $sol $y }; [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
           Fare ($a.Width - 35) ($dip - 34) -Tikla; Resim 'altta'
+          # Üst kenar: yatay çubuk, aşağı açılan kutu ve panel
+          Fare 600 100; Start-Sleep 8; $ust = -0.4 * $a.Height
+          Fare $sol ($dip - 200); [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); foreach ($x in ($a.Width - 200), ($a.Width - 400), ($a.Width / 2)) { Fare $x ($ust + 20) }; [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+          Fare ($a.Width / 2) ($ust + 30); Resim 'ustte'
+          if ((Get-Content $limitAyar -Raw | ConvertFrom-Json).side -ne 'top') { throw 'üst kenar kaydedilmedi' }
+          Fare ($a.Width / 2 - 114) ($ust + 35) -Tikla; Resim 'ustpanel'
           # Hızlı kapat-aç
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
           Bekle 'limitler yeniden açılsın' { LimitPenceresi }
