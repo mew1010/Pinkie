@@ -869,7 +869,7 @@ public partial class LimitWidget : Window
         Secenek(p, "Hesaplar", Hesaplar, i => !ayar.Gizli.Contains(Hesaplar[i]), i => { igne = -1; if (ayar.Gizli.Remove(Hesaplar[i])) yeniGiris.Add(Hesaplar[i]); else if (ayar.Gizli.Count < Hesaplar.Length - 1) ayar.Gizli.Add(Hesaplar[i]); });
         Secenek(p, "Açık olsun", new[] { "Bildirimler", "Hep üstte" }, i => (i == 0 ? ayar.Bildirim : ayar.Ustte) == true, i => { if (i == 0) ayar.Bildirim = ayar.Bildirim != true; else ayar.Ustte = ayar.Ustte != true; });
         DateTimeOffset an;
-        var ipucu = Yazi((Klasik ? "Kartı istediğin yere sürükle." : "Çubuğu sağ, sol ya da üst kenara sürükle.") + (DateTimeOffset.TryParse(veri.An, CultureInfo.InvariantCulture, DateTimeStyles.None, out an) ? "  Son okuma " + an.LocalDateTime.ToString("HH:mm") : ""), 11.5, soluk);
+        var ipucu = Yazi((Klasik ? "Taşımak için kartı sürükle" : "Taşımak için çubuğu sürükle") + (DateTimeOffset.TryParse(veri.An, CultureInfo.InvariantCulture, DateTimeStyles.None, out an) ? "  ·  son okuma " + an.LocalDateTime.ToString("HH:mm") : ""), 11.5, soluk);
         ipucu.Margin = new Thickness(0, 10, 0, 0);
         p.Children.Add(ipucu);
     }

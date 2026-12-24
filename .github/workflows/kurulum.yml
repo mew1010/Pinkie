@@ -151,9 +151,9 @@ jobs:
           Fare ($a.Width / 2 - 114) ($ust + 35) -Tikla; Resim 'ustpanel'
           function Ayar { Get-Content $limitAyar -Raw | ConvertFrom-Json }
           $orta = $a.Width / 2
-          Fare ($orta + 188) ($ust + 25) -Tikla; Resim 'ustsonra'
+          Fare ($orta - 105) ($ust + 29) -Tikla
           Fare ($orta - 62) ($ust + 13) -Tikla; Resim 'carpi'
-          if ((Ayar).hidden -ne 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }
+          if (@((Ayar).hidden) -notcontains 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }
           # Eski görünüm: panelden seçilir, kart küçülür ve büyür
           Fare ($orta - 114) ($ust + 35) -Tikla; Fare ($orta - 47) ($ust + 84) -Tikla; Resim 'eskiayar'
           if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
