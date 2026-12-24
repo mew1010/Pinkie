@@ -134,8 +134,11 @@ public partial class Uygulama
         saat.Stop();
         UnregisterHotKey(kisayol.Handle, 1);
         sagTik.Ac(false);
+        var acik = Windows.OfType<NotPenceresi>().ToList();
+        // Süren kapak hareketi önce biter: kapanmakta olan pencere gizlenemez, hata verir.
+        foreach (var p in acik) p.HareketiBitir();
         toplanan.Clear();
-        foreach (var p in Windows.OfType<NotPenceresi>().ToList())
+        foreach (var p in acik)
         {
             p.Tag = "kapandi"; // Closing gizlemek yerine kapatsın
             p.Close();

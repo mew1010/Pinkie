@@ -85,7 +85,6 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
-            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $ad $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
@@ -110,6 +109,7 @@ jobs:
           $eski = (Limitler).ProcessId
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
           Bekle 'limitler yeniden açılsın' { $l = @(Limitler); $l.Count -eq 1 -and $l[0].ProcessId -ne $eski -and (LimitPenceresi) }
+          (Pencere 'Pinkie').GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep -Milliseconds 300   # kapak kapanırken seçimden çıkar
           (Kart 'Pinkie').Toggle(); Bekle 'defter kapansın' { -not (Pencere 'Pinkie') }
           (Kart 'Limitler').Toggle(); Bekle 'limitler kapansın' { -not (Limitler) }
           Not-Var

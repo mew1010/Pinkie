@@ -116,7 +116,7 @@ try {
     $l.TargetPath = $exe; $l.WorkingDirectory = $dir; $l.IconLocation = "$exe,0"; $l.Description = 'Widgy'; $l.Save()
     # İlk kurulumda Windows ile açılır; sonradan çark menüsünden kapatıldıysa güncelleme geri açmaz.
     $run = Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue
-    if ($run.Widgy -or $run.Pinkie -or ($first -and -not $hadPinkie)) {
+    if ($run.Widgy -or $run.Pinkie -or ($first -and -not $hadPinkie) -or (Test-Path -LiteralPath $oldLimitLink)) {
         if (-not (Test-Path $runKey)) { New-Item -Path $runKey | Out-Null }
         Set-ItemProperty -Path $runKey -Name Widgy -Value "`"$exe`" --autostart"
     }
