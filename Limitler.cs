@@ -213,8 +213,9 @@ public class LimitWidget : Window
     readonly Yay oNokta = new Yay(24), oHalka = new Yay(24), oUcan = new Yay(26), oPanel = new Yay(20), oDisli = new Yay(17);
     Durum durum;
     int uzerinde = -1, igne = -1, ucanNo = -1, sekme;
-    double gorunenUst, gorunenAlt = Boy, panelBoyu = 300;
-    bool ciziliyor, kapaniyor;
+    double gorunenUst, gorunenAlt = Boy, merkez = Boy / 2, panelBoyu = 300;
+    bool ciziliyor, kapaniyor, kapandi;
+    D.Rectangle ekranAlani;
     TimeSpan sonKare;
 
     readonly DispatcherTimer saat = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -302,7 +303,7 @@ public class LimitWidget : Window
             Hedefle();
         };
         MouseRightButtonUp += (s, e) => PaneliAc(2);
-        Closed += (s, e) => { saat.Stop(); ayrilma.Stop(); CompositionTarget.Rendering -= Kare; tepsi.Dispose(); if (tepsiResmi != IntPtr.Zero) DestroyIcon(tepsiResmi); };
+        Closed += (s, e) => { kapandi = true; saat.Stop(); ayrilma.Stop(); CompositionTarget.Rendering -= Kare; tepsi.Dispose(); if (tepsiResmi != IntPtr.Zero) DestroyIcon(tepsiResmi); };
         saat.Tick += (s, e) => Saat();
         Yenile();
         durum = ayar.Halkalar == true ? Durum.Cubuk : Durum.Kapali;
@@ -334,11 +335,11 @@ public class LimitWidget : Window
 
     void Degistir(Action is_) { is_(); Kaydet(); Seviye(); Yerlestir(); Yenile(); }
 
-    // Hep üstte kapalıysa en alta: masaüstünde dursun, pencerelerin üstüne çıkmasın.
+    // Hep üstte kapalıysa en alta: masaüstünde dursun, pencerelerin üstüne çıkmasın. Panel açıkken yine de görünür.
     void Seviye()
     {
-        Topmost = ayar.Ustte == true;
-        if (ayar.Ustte != true) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(1), 0, 0, 0, 0, 0x13);
+        Topmost = ayar.Ustte == true || durum == Durum.Panel;
+        if (!Topmost) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(1), 0, 0, 0, 0, 0x13);
     }
 
     // ---- Yer ----
@@ -348,19 +349,25 @@ public class LimitWidget : Window
     // Kenardan uzaklığı bas ile son arasında duran, en genişliğindeki öğenin sol kenarı.
     double Sol(double uzaklik, double en) { return Sagda ? En - uzaklik - en : uzaklik; }
 
+    D.Rectangle EkranAlani() { return (WF.Screen.AllScreens.FirstOrDefault(x => x.DeviceName == ayar.Ekran) ?? WF.Screen.PrimaryScreen).WorkingArea; }
+
     void Yerlestir()
     {
         var kaynak = PresentationSource.FromVisual(this);
         if (kaynak == null) return;
         var m = kaynak.CompositionTarget.TransformFromDevice;
-        var e = (WF.Screen.AllScreens.FirstOrDefault(x => x.DeviceName == ayar.Ekran) ?? WF.Screen.PrimaryScreen).WorkingArea;
+        var e = EkranAlani();
+        ekranAlani = e;
         var alan = new Rect(m.Transform(new Point(e.Left, e.Top)), m.Transform(new Point(e.Right, e.Bottom)));
         double o = ayar.Olcek.Value;
         tuval.LayoutTransform = new ScaleTransform(o, o);
         Width = En * o;
         Height = Boy * o;
         Left = Sagda ? alan.Right - Width : alan.Left;
-        Top = alan.Top + ayar.Y.Value * alan.Height - Height / 2;
+        // Pencere ekrandan taşmaz; uçlara yaklaşınca çubuk pencerenin içinde kayar.
+        double y = alan.Top + ayar.Y.Value * alan.Height;
+        Top = Math.Max(alan.Top, Math.Min(y - Height / 2, alan.Bottom - Height));
+        merkez = (y - Top) / o;
         gorunenUst = (alan.Top - Top) / o;
         gorunenAlt = (alan.Bottom - Top) / o;
         Hedefle();
@@ -427,6 +434,11 @@ public class LimitWidget : Window
         sekme = hangi;
         PaneliKur();
         Gec(Durum.Panel);
+        // Tepsiden açıldıysa fare hiç uğramayabilir; açık kalmasın.
+        if (IsMouseOver) return;
+        ayrilma.Stop();
+        ayrilma.Interval = TimeSpan.FromSeconds(8);
+        ayrilma.Start();
     }
 
     // ---- Hareket ----
@@ -434,7 +446,9 @@ public class LimitWidget : Window
     void Gec(Durum d)
     {
         if (d == Durum.Panel && durum != Durum.Panel) PaneliKur();
+        bool panelDegisti = (d == Durum.Panel) != (durum == Durum.Panel);
         durum = d;
+        if (panelDegisti) Seviye();
         Hedefle();
     }
 
@@ -444,7 +458,7 @@ public class LimitWidget : Window
     {
         double boy = durum == Durum.Kapali ? 46 : durum == Durum.Cubuk ? 2 * Pay + gosterilen.Count * Hucre : panelBoyu;
         double alttaki = durum == Durum.Kapali ? 0 : DisliYeri;
-        double ust = Sigdir(Boy / 2 - (boy + alttaki) / 2, boy + alttaki);
+        double ust = Sigdir(merkez - (boy + alttaki) / 2, boy + alttaki);
         aUst.Hedef = ust;
         aAlt.Hedef = ust + boy;
         aEn.Hedef = durum == Durum.Kapali ? 17 : durum == Durum.Cubuk ? Cubuk : Panel;
@@ -468,7 +482,7 @@ public class LimitWidget : Window
             bEn.Hedef = Math.Min(17, aEn.Hedef);
             if (durum == Durum.Kapali) { bUst.Hedef = ust + 6; bAlt.Hedef = ust + boy - 6; }
         }
-        if (ciziliyor) return;
+        if (ciziliyor || kapandi) return;
         ciziliyor = true;
         sonKare = TimeSpan.Zero;
         CompositionTarget.Rendering += Kare;
@@ -882,6 +896,8 @@ public class LimitWidget : Window
         // Oyun ve videonun üstünde durmasın.
         bool gizle = ayar.Ustte == true && SagTik.OndekiTamEkran();
         if (gizle == IsVisible && tutulan == null) { if (gizle) Hide(); else { Show(); Seviye(); } }
+        // Ekran takıldı, çıkarıldı ya da görev çubuğu yer değiştirdi.
+        if (tutulan == null && EkranAlani() != ekranAlani) Yerlestir();
         foreach (string ad in girisler.Keys.ToList())
         {
             if (!girisler[ad].HasExited) continue;
@@ -898,6 +914,8 @@ public class LimitWidget : Window
     async void Oku()
     {
         okunuyor = true;
+        var onceki = sonraki;
+        sonraki = DateTime.MaxValue; // Okurken "Yenile"ye basılırsa değişir, o zaman hemen yeniden okunur.
         // Girişten sonra yalnızca yeni hesap okunur; ötekilerin son değeri kalır.
         var istenenler = yeniGiris.Count > 0 ? yeniGiris.ToList() : gosterilen;
         bool hepsi = yeniGiris.Count == 0;
@@ -908,7 +926,7 @@ public class LimitWidget : Window
         try { gelen = await Task.Run(() => BetiktenOku(betik, istenenler)); }
         catch (Exception) { bekle = 15; }
         okunuyor = false;
-        if (kapaniyor) return;
+        if (kapandi) return;
         yeniGiris.ExceptWith(istenenler);
         if (gelen != null)
         {
@@ -920,7 +938,7 @@ public class LimitWidget : Window
             if (istenenler.Any(h => veri.Al(h) != null && veri.Al(h).Hata != null)) bekle = 30;
             Haberler();
         }
-        if (hepsi || bekle <= 30) sonraki = DateTime.Now.AddSeconds(bekle);
+        if (sonraki == DateTime.MaxValue) sonraki = hepsi || bekle <= 30 ? DateTime.Now.AddSeconds(bekle) : onceki;
         Yenile();
     }
 

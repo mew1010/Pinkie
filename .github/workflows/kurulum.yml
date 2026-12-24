@@ -131,6 +131,10 @@ jobs:
           [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); foreach ($x in 200, 500, ($a.Width - 40)) { Fare $x 50 }; [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
           Start-Sleep 1; Resim 'solda'
           if ((Get-Content $limitAyar -Raw | ConvertFrom-Json).side -ne 'left') { throw 'sürükleme kaydedilmedi' }
+          # En altta panel ekrana sığar
+          $sol = $a.Width - 30; $dip = 0.6 * $a.Height
+          Fare $sol 50; [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); foreach ($y in 150, ($dip - 60), ($dip - 1)) { Fare $sol $y }; [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+          Fare ($a.Width - 35) ($dip - 34) -Tikla; Resim 'altta'
           # Hızlı kapat-aç
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
           Bekle 'limitler yeniden açılsın' { LimitPenceresi }
