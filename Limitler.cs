@@ -209,7 +209,7 @@ public partial class LimitWidget : Window
     };
 
     // Ölçüler ölçeksizdir; pencere en geniş hal kadardır, boş yeri saydamdır ve tıklamayı geçirir.
-    const double En = 360, Boy = 690, Cubuk = 66, Hucre = 96, Ucan = 250, UcanBoy = 96, Panel = 326, PanelEnCok = 610, Pay = 10, DisliYeri = 50, UstCubuk = 96, UstBoy = 218;
+    const double En = 360, Boy = 690, Cubuk = 66, Hucre = 96, UcanBoy = 96, Panel = 326, PanelEnCok = 610, Pay = 10, DisliYeri = 50, UstCubuk = 96;
     enum Durum { Kapali, Cubuk, Panel }
 
     readonly Action widgetSec;
@@ -372,8 +372,8 @@ public partial class LimitWidget : Window
     bool Yatay { get { return ayar.Kenar == "top"; } }
     // Üst kenarda çubuk yataydır: hücreler yan yana, bilgi kutusu aşağı açılır.
     double CubukDerin { get { return Yatay ? UstCubuk : Cubuk; } }
-    double UcanDerin { get { return Yatay ? UstCubuk + 88 : Ucan; } }
-    double CubukBoyu { get { return Yatay ? UstBoy : 2 * Pay + gosterilen.Count * Hucre; } }
+    double UcanDerin { get { return Yatay ? UstCubuk + 88 : Cubuk + ucanEni; } }
+    double CubukBoyu { get { return 2 * Pay + gosterilen.Count * HucreBoyu; } }
     double HucreBoyu { get { return Yatay ? Cubuk : Hucre; } }
     double HucreBasi { get { return (CubukBoyu - gosterilen.Count * HucreBoyu) / 2; } }
     Point Yer(double uzaklik, double boyunca) { return Yatay ? new Point(boyunca, uzaklik) : new Point(Sagda ? En - uzaklik : uzaklik, boyunca); }
@@ -543,11 +543,14 @@ public partial class LimitWidget : Window
         istenen = no;
         if (no >= 0)
         {
-            double kBoy = Yatay ? boy : UcanBoy, kUst = Math.Max(ust, Math.Min(ust + HucreBasi + (no + 0.5) * HucreBoyu - kBoy / 2, ust + boy - kBoy));
+            ucanEni = UcanEni(no);
+            double kBoy = Yatay ? Math.Max(boy, ucanEni) : UcanBoy;
+            // Üstte kutu çubuktan geniş olabilir; o zaman iki yana eşit taşar.
+            double kUst = Yatay ? Sigdir(ust + (boy - kBoy) / 2, kBoy + alttaki) : Math.Max(ust, Math.Min(ust + HucreBasi + (no + 0.5) * HucreBoyu - kBoy / 2, ust + boy - kBoy));
             // İlk ve son halkanın kutusu çubuğun ucuyla birleşsin, arada basamak kalmasın.
-            if (kUst - ust < Govde.Kose) kUst = ust; else if (ust + boy - kUst - kBoy < Govde.Kose) kUst = ust + boy - kBoy;
+            if (Yatay) { } else if (kUst - ust < Govde.Kose) kUst = ust; else if (ust + boy - kUst - kBoy < Govde.Kose) kUst = ust + boy - kBoy;
             // Kapalıyken kendi halkasından uzasın, eski yerinden kaymasın.
-            if (bEn.Deger < CubukDerin + 8) { bUst.Atla(kUst); bAlt.Atla(kUst + kBoy); if (bEn.Deger < CubukDerin) bEn.Atla(Math.Min(aEn.Deger, CubukDerin)); }
+            if (bEn.Deger < CubukDerin + 8) { bUst.Atla(Yatay ? aUst.Deger : kUst); bAlt.Atla(Yatay ? aAlt.Deger : kUst + kBoy); if (bEn.Deger < CubukDerin) bEn.Atla(Math.Min(aEn.Deger, CubukDerin)); }
             bUst.Hedef = kUst;
             bAlt.Hedef = kUst + kBoy;
             bEn.Hedef = UcanDerin;
@@ -555,6 +558,7 @@ public partial class LimitWidget : Window
         else
         {
             bEn.Hedef = Math.Min(17, aEn.Hedef);
+            if (Yatay) { bUst.Hedef = ust; bAlt.Hedef = ust + boy; }
             if (durum == Durum.Kapali) { bUst.Hedef = ust + 6; bAlt.Hedef = ust + boy - 6; }
         }
         Canlandir();
@@ -569,6 +573,7 @@ public partial class LimitWidget : Window
     }
 
     int istenen = -1;
+    double ucanEni = 180, cizilenEn = 180; // bilgi kutusunun istenen ve şu an çizili genişliği
 
     void Kare(object s, EventArgs e)
     {
@@ -609,10 +614,11 @@ public partial class LimitWidget : Window
     void Ciz()
     {
         govde.Sekil = Govde.Ciz(new[] { new Govde.Serit(aUst.Deger, aAlt.Deger, aEn.Deger), new Govde.Serit(bUst.Deger, bAlt.Deger, bEn.Deger) }, Yer, Sagda || Yatay);
-        govde.Disli = Yer(Cubuk / 2 + 2, aAlt.Deger + 30);
+        double son = Yatay ? Math.Max(aAlt.Deger, bAlt.Deger) : aAlt.Deger; // dişli geniş kutunun da dışında dursun
+        govde.Disli = Yer(Cubuk / 2 + 2, son + 30);
         govde.DisliYari = 20 * oDisli.Deger;
         var kUc = Yer(0, aUst.Deger - 10);
-        govde.Kopru = !yakin ? Rect.Empty : new Rect(kUc, Yer(Math.Max(CubukDerin, aEn.Deger) + 12, aAlt.Deger + DisliYeri + 14));
+        govde.Kopru = !yakin ? Rect.Empty : new Rect(kUc, Yer(Math.Max(CubukDerin, aEn.Deger) + 12, son + DisliYeri + 14));
         CamYerlestir();
         govde.InvalidateVisual();
         icerik.Clip = govde.Sekil;
@@ -625,7 +631,7 @@ public partial class LimitWidget : Window
         Canvas.SetLeft(halkalar, Yatay ? aUst.Deger + HucreBasi : Sol(0, Cubuk));
         Canvas.SetTop(halkalar, Yatay ? 2 : aUst.Deger + HucreBasi);
         ucan.Opacity = oUcan.Deger;
-        Canvas.SetLeft(ucan, Yatay ? bUst.Deger : Sol(Cubuk, Ucan - Cubuk));
+        Canvas.SetLeft(ucan, Yatay ? (bUst.Deger + bAlt.Deger - cizilenEn) / 2 : Sol(Cubuk, cizilenEn));
         Canvas.SetTop(ucan, Yatay ? UstCubuk - 6 : bUst.Deger);
         panel.Opacity = oPanel.Deger;
         panel.Visibility = oPanel.Deger > 0.01 ? Visibility.Visible : Visibility.Collapsed;
@@ -812,25 +818,60 @@ public partial class LimitWidget : Window
         Koy(halkalar, Cizim("M6,6L18,18 M18,6L6,18", 8, beyaz, null, 3), x + carpiYeri.X - 4, y + carpiYeri.Y - 4);
     }
 
+    // Bilgi kutusunun iç boşluğu: halkaların tarafında az, dışta köşe kadar.
+    double UcanBas { get { return Yatay || Sagda ? 18 : 6; } }
+    double UcanSon { get { return Yatay || !Sagda ? 18 : 6; } }
+
+    double YaziEni(string metin, double punto, bool kalin = false)
+    {
+        var t = Yazi(metin, punto, null, kalin);
+        t.FontFamily = FontFamily;
+        return Olc(t).Width;
+    }
+
+    // İçeriğine göre genişlik; uzun hata yazısı iki satıra sığsın diye geniş kalır.
+    double UcanEni(int no)
+    {
+        string ad = gosterilen[no], not = Durumu(ad);
+        double en = Math.Min(150, YaziEni(Baslik(ad), 13)) + (not == null ? 25 : 0);
+        if (not != null) en = Math.Max(en, Neden(ad) != null ? 160 : YaziEni(not, 13));
+        else
+        {
+            double toplam = 0;
+            int sayi = 0;
+            foreach (var p in Pencereler)
+            {
+                var l = veri.Al(ad).Genel(p.Kod);
+                if (l == null || sayi == 2) continue;
+                bool ilk = sayi++ == 0;
+                double alt = ilk ? 11 : 10.5;
+                toplam += (ilk ? 0 : 14) + Math.Max(YaziEni("%" + Tam(l.Dolu), ilk ? 24 : 15, ilk), Math.Max(YaziEni(p.Ad, alt), l.Biter == null ? 0 : YaziEni("↻ " + Zaman(l), alt)));
+            }
+            en = Math.Max(en, toplam);
+        }
+        return Math.Min(En - Cubuk - 20, Math.Ceiling(en) + 1 + UcanBas + UcanSon);
+    }
+
     void UcaniKur()
     {
         ucan.Children.Clear();
         ucanCizim.Clear();
         if (ucanNo < 0 || ucanNo >= gosterilen.Count) return;
         string ad = gosterilen[ucanNo], not = Durumu(ad);
-        const double bas = 20;
+        cizilenEn = UcanEni(ucanNo);
+        double bas = UcanBas, ic = cizilenEn - bas - UcanSon;
         var baslik = Yazi(Baslik(ad), 13, soluk);
-        baslik.Width = Ucan - Cubuk - bas - 32;
+        baslik.Width = not == null ? ic - 21 : ic;
         Koy(ucan, baslik, bas, 11);
         if (not != null)
         {
             string neden = Neden(ad);
             Koy(ucan, Yazi(not, 13, beyaz), bas, neden == null ? 40 : 30);
-            if (neden != null) Koy(ucan, new TextBlock { Text = neden, FontSize = 11, Foreground = soluk, Width = Ucan - Cubuk - bas - 8, MaxHeight = 32, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis }, bas, 50);
+            if (neden != null) Koy(ucan, new TextBlock { Text = neden, FontSize = 11, Foreground = soluk, Width = ic, MaxHeight = 32, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis }, bas, 50);
             return;
         }
         bool igneli = igne == ucanNo;
-        Koy(ucan, Cizim("M8.5,3.5H15.5 M9.5,3.5V10L6.5,13.5V15H17.5V13.5L14.5,10V3.5 M12,15V21", 15, igneli ? renkler[ad] : gri, igneli ? renkler[ad] : null, 1.6), Ucan - Cubuk - 24, 11);
+        Koy(ucan, Cizim("M8.5,3.5H15.5 M9.5,3.5V10L6.5,13.5V15H17.5V13.5L14.5,10V3.5 M12,15V21", 15, igneli ? renkler[ad] : gri, igneli ? renkler[ad] : null, 1.6), bas + ic - 15, 11);
         // Birinci büyük ve beyaz, ikinci küçük ve gri; aynı satıra otururlar.
         var sira = new StackPanel { Orientation = Orientation.Horizontal };
         var h = veri.Al(ad);

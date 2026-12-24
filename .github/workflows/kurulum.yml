@@ -91,6 +91,7 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $($ad -replace '-') $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
@@ -163,7 +164,8 @@ jobs:
           Fare ($orta - 62) ($ust + 13) -Tikla; Resim 'carpi'
           if (@((Ayar).hidden) -notcontains 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }
           # Eski görünüm: panelden seçilir, kart küçülür ve büyür
-          Fare ($orta - 114) ($ust + 35) -Tikla; Fare ($orta - 94) ($ust + 91) -Tikla; Resim 'eskiayar'
+          Fare ($orta + 58) ($ust + 35); Resim 'ikili'
+          Fare ($orta - 86) ($ust + 35) -Tikla; Fare ($orta - 94) ($ust + 91) -Tikla; Resim 'eskiayar'
           if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
           Fare 600 550; Start-Sleep 5; Resim 'eskikucuk'
           Fare 60 ($ust + 38); Resim 'eskibuyuk'
