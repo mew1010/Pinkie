@@ -39,7 +39,10 @@ class Calar
         d.AutoRepeatMode = MediaPlaybackAutoRepeatMode.None;
         d.ShuffleEnabledChangeRequested += (s, e) => d.ShuffleEnabled = e.RequestedShuffleEnabled;
         d.AutoRepeatModeChangeRequested += (s, e) => d.AutoRepeatMode = e.RequestedAutoRepeatMode;
+        Action<TimeSpan> sure = yer => d.UpdateTimelineProperties(new SystemMediaTransportControlsTimelineProperties { StartTime = TimeSpan.Zero, MinSeekTime = TimeSpan.Zero, EndTime = TimeSpan.FromSeconds(200), MaxSeekTime = TimeSpan.FromSeconds(200), Position = yer });
+        d.PlaybackPositionChangeRequested += (s, e) => sure(e.RequestedPlaybackPosition);
         d.PlaybackStatus = MediaPlaybackStatus.Playing;
+        sure(TimeSpan.FromSeconds(30));
         yaz();
         Thread.Sleep(-1);
         GC.KeepAlive(k);

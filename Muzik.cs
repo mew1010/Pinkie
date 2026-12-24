@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
@@ -32,7 +33,11 @@ public class MuzikWidget : Window, IMiknatisli
     readonly UIElement nota;
     readonly TextBlock parca, sanatci;
     readonly Button geri, cal, ileri, karistir, tekrar, hoparlor, disli;
-    readonly Slider ses;
+    readonly Slider ses, sure;
+    readonly TextBlock gecen, toplam;
+    readonly FrameworkElement sesYeri, sesIci;
+    readonly Popup sesKutusu;
+    readonly DispatcherTimer sesKapat = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
     readonly DispatcherTimer saat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
     // Ayarlar. Yer boşsa sol alt köşe. Arka: 0 kapak, 1 siyah, 2 saydam.
     double? sol, ust;
@@ -40,7 +45,9 @@ public class MuzikWidget : Window, IMiknatisli
     bool ustte;
     SesDuzeyi duzey;
     Tekrar tekrarlama;
-    bool karisik, sesYaziliyor;
+    bool karisik, sesYaziliyor, sureYaziliyor;
+    double hiz = 1;
+    DateTime sarildi;
     Yonetici yonetici;
     Oturum oturum;
     bool caliyor, kapandi;
@@ -86,6 +93,27 @@ public class MuzikWidget : Window, IMiknatisli
         tekrar.Click += (s, e) => Komut(o => o.TryChangeAutoRepeatModeAsync(tekrarlama == Tekrar.None ? Tekrar.List : tekrarlama == Tekrar.List ? Tekrar.Track : Tekrar.None));
         hoparlor.Click += (s, e) => SesYaz(ses.Value, duzey != null && !SessizMi());
         ses.ValueChanged += (s, e) => { if (!sesYaziliyor) SesYaz(ses.Value, false); };
+        // Ses kutusu fare hoparlöre gelince açılır, ikisinden de çıkınca kapanır.
+        sesYeri = (FrameworkElement)kok.FindName("sesYeri");
+        sesIci = (FrameworkElement)kok.FindName("sesIci");
+        sesKutusu = (Popup)kok.FindName("sesKutusu");
+        sesYeri.MouseEnter += (s, e) => { sesKutusu.IsOpen = true; sesKapat.Start(); };
+        sesKapat.Tick += (s, e) =>
+        {
+            if (sesYeri.IsMouseOver || sesIci.IsMouseOver || ses.IsMouseCaptureWithin) return;
+            sesKapat.Stop();
+            sesKutusu.IsOpen = false;
+        };
+        sesIci.MouseLeftButtonDown += (s, e) => e.Handled = true; // kutudan kart sürüklenmesin
+        sure = (Slider)kok.FindName("sure");
+        gecen = (TextBlock)kok.FindName("gecen");
+        toplam = (TextBlock)kok.FindName("toplam");
+        sure.ValueChanged += (s, e) =>
+        {
+            gecen.Text = SureYazisi(sure.Value);
+            if (!sureYaziliyor && !sure.IsMouseCaptureWithin) Sar();
+        };
+        sure.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((s, e) => Sar()));
         disli.Click += (s, e) => MenuAc();
         MouseRightButtonUp += (s, e) => MenuAc();
         MouseWheel += (s, e) => { if (ses.IsEnabled) ses.Value += e.Delta > 0 ? 0.05 : -0.05; };
@@ -104,7 +132,7 @@ public class MuzikWidget : Window, IMiknatisli
         SystemParameters.StaticPropertyChanged += EkranDegisti;
         saat.Tick += (s, e) => Saat();
         saat.Start();
-        Closed += (s, e) => { kapandi = true; saat.Stop(); SystemParameters.StaticPropertyChanged -= EkranDegisti; Birak(); if (yonetici != null) yonetici.CurrentSessionChanged -= OturumDegisti; };
+        Closed += (s, e) => { kapandi = true; saat.Stop(); sesKapat.Stop(); sesKutusu.IsOpen = false; SystemParameters.StaticPropertyChanged -= EkranDegisti; Birak(); if (yonetici != null) yonetici.CurrentSessionChanged -= OturumDegisti; };
         Baglan();
     }
 
@@ -169,7 +197,7 @@ public class MuzikWidget : Window, IMiknatisli
 
     void MenuAc()
     {
-        var menu = new ContextMenu { PlacementTarget = disli, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var menu = new ContextMenu { PlacementTarget = disli, Placement = PlacementMode.Bottom };
         Action<string, string[], int, Action<int>> secenek = (ad, adlar, secili, sec) =>
         {
             var m = NotPenceresi.Oge(ad, null);
@@ -190,7 +218,55 @@ public class MuzikWidget : Window, IMiknatisli
         // Hep üstteyken oyun ve videonun üstünde durmasın.
         bool gizle = ustte && SagTik.OndekiTamEkran();
         if (gizle == IsVisible) { if (gizle) Hide(); else Show(); }
-        if (IsVisible && !ses.IsMouseCaptureWithin) SesOku();
+        if (!IsVisible) return;
+        if (!ses.IsMouseCaptureWithin) SesOku();
+        SureOku();
+    }
+
+    // ---- İlerleme ----
+
+    // Oynatıcı yerini arada bir bildirir; arası saatten hesaplanır.
+    void SureOku()
+    {
+        if (kapandi) return;
+        // Sarınca oynatıcı yeni yeri bildirene dek çubuk geri sıçramasın.
+        if (sure.IsMouseCaptureWithin || DateTime.UtcNow - sarildi < TimeSpan.FromSeconds(1.5)) return;
+        double uzun = 0, yer = 0;
+        bool sarilir = false;
+        try
+        {
+            var z = oturum == null ? null : oturum.GetTimelineProperties();
+            if (z != null)
+            {
+                uzun = Math.Max(0, (z.EndTime - z.StartTime).TotalSeconds);
+                yer = (z.Position - z.StartTime).TotalSeconds;
+                if (caliyor && z.LastUpdatedTime.Year > 2000) yer += Math.Max(0, (DateTimeOffset.Now - z.LastUpdatedTime).TotalSeconds) * hiz;
+                sarilir = uzun > 0 && oturum.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled;
+            }
+        }
+        catch (Exception) { uzun = 0; } // Oynatıcı kapanıyor.
+        sureYaziliyor = true;
+        sure.Maximum = Math.Max(1, uzun);
+        sure.Value = Math.Max(0, Math.Min(yer, uzun));
+        sureYaziliyor = false;
+        sure.IsEnabled = sarilir;
+        sure.Opacity = uzun > 0 ? 1 : 0.35;
+        // Süre bildirmeyen oynatıcı ve canlı yayın.
+        gecen.Visibility = toplam.Visibility = uzun > 0 ? Visibility.Visible : Visibility.Hidden;
+        toplam.Text = SureYazisi(uzun);
+    }
+
+    void Sar()
+    {
+        double yer = sure.Value;
+        sarildi = DateTime.UtcNow;
+        Komut(o => o.TryChangePlaybackPositionAsync(o.GetTimelineProperties().StartTime.Ticks + TimeSpan.FromSeconds(yer).Ticks));
+    }
+
+    static string SureYazisi(double saniye)
+    {
+        var t = TimeSpan.FromSeconds(saniye);
+        return t.ToString(t.TotalHours >= 1 ? "h\\:mm\\:ss" : "m\\:ss");
     }
 
     // ---- Ses ----
@@ -250,12 +326,14 @@ public class MuzikWidget : Window, IMiknatisli
     // Olaylar başka iş parçacığından gelir.
     void OturumDegisti(Yonetici s, object e) { Dispatcher.BeginInvoke(new Action(OturumAl)); }
     void ParcaDegisti(Oturum s, object e) { Dispatcher.BeginInvoke(new Action(Oku)); }
+    void SureDegisti(Oturum s, object e) { Dispatcher.BeginInvoke(new Action(SureOku)); }
     void DurumDegisti(Oturum s, object e) { Dispatcher.BeginInvoke(new Action(DurumYaz)); }
 
     void OturumAl()
     {
         if (kapandi) return;
         Birak();
+        sarildi = DateTime.MinValue;
         try
         {
             oturum = yonetici.GetCurrentSession();
@@ -263,6 +341,7 @@ public class MuzikWidget : Window, IMiknatisli
             {
                 oturum.MediaPropertiesChanged += ParcaDegisti;
                 oturum.PlaybackInfoChanged += DurumDegisti;
+                oturum.TimelinePropertiesChanged += SureDegisti;
             }
         }
         catch (Exception) { oturum = null; } // Oynatıcı tam o an kapandı; yenisi yeniden haber verir.
@@ -274,7 +353,7 @@ public class MuzikWidget : Window, IMiknatisli
     void Birak()
     {
         if (oturum == null) return;
-        try { oturum.MediaPropertiesChanged -= ParcaDegisti; oturum.PlaybackInfoChanged -= DurumDegisti; }
+        try { oturum.MediaPropertiesChanged -= ParcaDegisti; oturum.PlaybackInfoChanged -= DurumDegisti; oturum.TimelinePropertiesChanged -= SureDegisti; }
         catch (Exception) { } // Kapanmış oynatıcı.
         oturum = null;
     }
@@ -347,6 +426,7 @@ public class MuzikWidget : Window, IMiknatisli
             var d = oturum == null ? null : oturum.GetPlaybackInfo();
             if (d != null)
             {
+                hiz = d.PlaybackRate ?? 1;
                 caliyor = d.PlaybackStatus == Calma.Playing;
                 g = d.Controls.IsPreviousEnabled;
                 i = d.Controls.IsNextEnabled;
@@ -373,6 +453,7 @@ public class MuzikWidget : Window, IMiknatisli
         Adlandir(tekrar, tekrarlama == Tekrar.Track ? "Tekrar: bu parça" : tekrarlama == Tekrar.List ? "Tekrar: liste" : "Tekrar: kapalı");
         cal.Content = caliyor ? Simge.Duraklat() : Simge.Cal();
         System.Windows.Automation.AutomationProperties.SetName(cal, caliyor ? "Duraklat" : "Çal");
+        SureOku();
     }
 
     static void Adlandir(Button d, string ad) { d.ToolTip = ad; System.Windows.Automation.AutomationProperties.SetName(d, ad); }
@@ -393,7 +474,7 @@ public class MuzikWidget : Window, IMiknatisli
     }
 
     const string govde = @"
-<Grid xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' Width='340' TextElement.FontFamily='Segoe UI Variable Text, Segoe UI' TextElement.Foreground='White'>
+<Grid xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' Width='280' TextElement.FontFamily='Segoe UI Variable Text, Segoe UI' TextElement.Foreground='White'>
   <Grid.Resources>
     <Style x:Key='dugme' TargetType='Button'>
       <Setter Property='Width' Value='32'/><Setter Property='Height' Value='32'/>
@@ -421,6 +502,19 @@ public class MuzikWidget : Window, IMiknatisli
       <Setter Property='Focusable' Value='False'/>
       <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='RepeatButton'><Border Background='Transparent'><Border Height='4' CornerRadius='2' Background='{TemplateBinding Background}'/></Border></ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key='cubuk' TargetType='Slider'>
+      <Setter Property='IsMoveToPointEnabled' Value='True'/><Setter Property='Cursor' Value='Hand'/>
+      <Setter Property='FocusVisualStyle' Value='{x:Null}'/>
+      <Setter Property='Template'><Setter.Value><ControlTemplate TargetType='Slider'>
+        <Grid Height='20' Background='Transparent'>
+          <Track x:Name='PART_Track'>
+            <Track.DecreaseRepeatButton><RepeatButton Command='Slider.DecreaseLarge' Style='{StaticResource bos}' Background='White'/></Track.DecreaseRepeatButton>
+            <Track.IncreaseRepeatButton><RepeatButton Command='Slider.IncreaseLarge' Style='{StaticResource bos}' Background='#50FFFFFF'/></Track.IncreaseRepeatButton>
+            <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Ellipse Width='12' Height='12' Fill='White'/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+          </Track>
+        </Grid>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
   </Grid.Resources>
   <Border x:Name='taban' CornerRadius='18' Background='#1C1C20'/>
   <Border x:Name='zemin' CornerRadius='18'/>
@@ -438,25 +532,28 @@ public class MuzikWidget : Window, IMiknatisli
           <TextBlock x:Name='sanatci' FontSize='13' Foreground='#D6D6DB' TextTrimming='CharacterEllipsis' Margin='0,2,0,0'/>
         </StackPanel>
       </DockPanel>
-      <DockPanel Margin='-4,10,0,0'>
+      <DockPanel Margin='0,8,0,0'>
+        <TextBlock x:Name='gecen' MinWidth='30' FontSize='11' Foreground='#D6D6DB' VerticalAlignment='Center'/>
+        <TextBlock x:Name='toplam' DockPanel.Dock='Right' MinWidth='30' FontSize='11' Foreground='#D6D6DB' TextAlignment='Right' VerticalAlignment='Center'/>
+        <Slider x:Name='sure' Style='{StaticResource cubuk}' SmallChange='5' LargeChange='15' AutomationProperties.Name='İlerleme'/>
+      </DockPanel>
+      <StackPanel Orientation='Horizontal' HorizontalAlignment='Center' Margin='0,4,0,0'>
         <Button x:Name='karistir' Style='{StaticResource dugme}'/>
         <Button x:Name='geri' Style='{StaticResource dugme}' AutomationProperties.Name='Önceki'/>
         <Button x:Name='cal' Style='{StaticResource dugme}' Width='40' Height='40' Background='White' Foreground='#141416' Margin='5,0'/>
         <Button x:Name='ileri' Style='{StaticResource dugme}' AutomationProperties.Name='Sonraki'/>
         <Button x:Name='tekrar' Style='{StaticResource dugme}'/>
-        <Button x:Name='hoparlor' Style='{StaticResource dugme}' Margin='8,0,2,0'/>
-        <Slider x:Name='ses' Maximum='1' SmallChange='0.05' LargeChange='0.1' IsMoveToPointEnabled='True' VerticalAlignment='Center' Cursor='Hand' AutomationProperties.Name='Ses'>
-          <Slider.Template><ControlTemplate TargetType='Slider'>
-            <Grid Height='20' Background='Transparent'>
-              <Track x:Name='PART_Track'>
-                <Track.DecreaseRepeatButton><RepeatButton Command='Slider.DecreaseLarge' Style='{StaticResource bos}' Background='White'/></Track.DecreaseRepeatButton>
-                <Track.IncreaseRepeatButton><RepeatButton Command='Slider.IncreaseLarge' Style='{StaticResource bos}' Background='#50FFFFFF'/></Track.IncreaseRepeatButton>
-                <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType='Thumb'><Ellipse Width='12' Height='12' Fill='White'/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
-              </Track>
-            </Grid>
-          </ControlTemplate></Slider.Template>
-        </Slider>
-      </DockPanel>
+        <Grid x:Name='sesYeri' Background='#01000000'>
+          <Button x:Name='hoparlor' Style='{StaticResource dugme}'/>
+          <Popup x:Name='sesKutusu' PlacementTarget='{Binding ElementName=hoparlor}' Placement='Top' HorizontalOffset='-54' AllowsTransparency='True' PopupAnimation='Fade'>
+            <Border x:Name='sesIci' Width='140' Padding='0,0,0,4' Background='#01000000'>
+              <Border CornerRadius='14' Background='#F01C1C20' BorderBrush='#33FFFFFF' BorderThickness='1' Padding='12,4'>
+                <Slider x:Name='ses' Style='{StaticResource cubuk}' Maximum='1' SmallChange='0.05' LargeChange='0.1' AutomationProperties.Name='Ses'/>
+              </Border>
+            </Border>
+          </Popup>
+        </Grid>
+      </StackPanel>
     </StackPanel>
   </Border>
 </Grid>";

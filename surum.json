@@ -1,6 +1,8 @@
 {
-  "surum": "0.8.0",
+  "surum": "0.8.1",
   "yenilikler": [
+    "Müzik: ilerleme çubuğu, tıkladığın yere sarar",
+    "Müzik: kart daraldı; ses çubuğu fare hoparlörün üstüne gelince açılıyor",
     "Müzik: ses, karışık çalma, tekrar; dişlisinde boyut, zemin ve hep üstte",
     "Mıknatıs: Müzik ve defterler birbirine yapışıp birlikte taşınıyor (Ctrl ile ayrılır)",
     "Saatin yanındaki simgeye tıklayınca defterler değil seçim penceresi açılıyor",

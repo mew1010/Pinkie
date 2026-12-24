@@ -85,7 +85,22 @@ jobs:
           Bas 'Tekrar: liste'; Bekle 'parça tekrarı' { Bul 'Tekrar: bu parça' }
           Start-Sleep 1; Resim 'muzik-dolu'
           Bas 'Ayarlar'; Start-Sleep 1; Resim 'muzik-ayar'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
-          Write-Host "Ses aygıtı: $((Bul 'Ses').Current.IsEnabled)"
+          # İlerleme: kendiliğinden yürür, tıklanan yere sarar
+          function Ilerleme { (Bul 'İlerleme').GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).Current }
+          $i1 = Ilerleme; Start-Sleep 3; $i2 = Ilerleme; Write-Host "ilerleme: $($i1.Value) -> $($i2.Value) / $($i2.Maximum)"
+          if ($i2.Maximum -ne 200 -or $i1.Value -lt 30 -or $i2.Value - $i1.Value -lt 2 -or $i2.Value - $i1.Value -gt 5) { throw 'ilerleme yürümüyor' }
+          $s = (Bul 'İlerleme').Current.BoundingRectangle
+          [void][Win.Api]::SetCursorPos($s.Left + $s.Width * 0.75, $s.Top + $s.Height / 2); Start-Sleep -Milliseconds 300
+          [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 4
+          $i3 = Ilerleme; Write-Host "sarınca: $($i3.Value)"; if ($i3.Value -lt 148 -or $i3.Value -gt 165) { throw 'sarmadı' }
+          # Ses kutusu fare hoparlöre gelince açılır, gidince kapanır
+          $masa = $ae::RootElement; $sesAra = New-Object Windows.Automation.PropertyCondition $ae::NameProperty, 'Ses'
+          function SesKutusu { foreach ($p in $masa.FindAll('Children', (New-Object Windows.Automation.PropertyCondition $ae::ProcessIdProperty, $w.Id))) { $p.FindFirst('Descendants', $sesAra) }; $k = Kart; if ($k) { $k.FindFirst('Descendants', $sesAra) } }
+          $h = (Bul 'Sessize al').Current.BoundingRectangle
+          foreach ($k in 0, 1) { [void][Win.Api]::SetCursorPos($h.Left + 12 + $k, $h.Top + 16); Start-Sleep -Milliseconds 200 }
+          Bekle 'ses kutusu açılsın' { SesKutusu }; Start-Sleep 1; Resim 'muzik-ses'
+          [void][Win.Api]::SetCursorPos($h.Left + 12, $h.Top - 16); Start-Sleep 1; if (-not (SesKutusu)) { throw 'fare kutudayken kapandı' }
+          [void][Win.Api]::SetCursorPos($h.Left + 400, $h.Top - 200); Bekle 'ses kutusu kapansın' { -not (SesKutusu) }
           # Sürüklenen yer yazılır, yeniden açılınca orada durur
           $y = (Kart).Current.BoundingRectangle
           [void][Win.Api]::SetCursorPos($y.Left + 20, $y.Top + 5); [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
@@ -103,7 +118,7 @@ jobs:
           Set-Content "$veri\muzik.txt" '100', '100', '2', '1', '1'
           $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
           Bekle 'büyük kart' { Bul 'Çalan bir şey yok' }; Start-Sleep 1; Resim 'muzik-buyuk'
-          if ([Math]::Abs((Kart).Current.BoundingRectangle.Width - 425) -gt 2) { throw "boyut uygulanmadı: $((Kart).Current.BoundingRectangle)" }
+          if ([Math]::Abs((Kart).Current.BoundingRectangle.Width - 350) -gt 2) { throw "boyut uygulanmadı: $((Kart).Current.BoundingRectangle)" }
           $w | Stop-Process -Force; Start-Sleep 1
 
       - name: Defterler son halini hatırlar
@@ -402,6 +417,17 @@ jobs:
           if (-not (Test-Path "$dir\LimitWidget\gecmis.jsonl")) { throw 'limit geçmişi taşınmadı' }
           Kaldir
           Write-Host 'Kur, seç, güncelle, geç, kaldır: tamam'
+
+      - name: GECICI goruntu
+        if: always()
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($ad in 'muzik', 'muzik-ses', 'muzik-buyuk', 'muzik-hata') {
+            if (-not (Test-Path "$ad.png")) { continue }
+            $b = [Drawing.Bitmap]::new("$PWD\$ad.png"); $r = if ($ad -eq 'muzik-buyuk') { [Drawing.Rectangle]::new(60, 60, 500, 280) } else { [Drawing.Rectangle]::new(0, $b.Height - 300, 420, 300) }
+            $k = $b.Clone($r, 'Format24bppRgb'); $m = [IO.MemoryStream]::new(); $k.Save($m, [Drawing.Imaging.ImageFormat]::Png)
+            $t = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $t.Length; $i += 4000) { Write-Host "IMG:${ad}:$($t.Substring($i, [Math]::Min(4000, $t.Length - $i)))" }
+          }
 
       - uses: actions/upload-artifact@v4
         if: always()
