@@ -41,10 +41,25 @@ public partial class Uygulama
     public static string Surum { get { return typeof(Uygulama).Assembly.GetName().Version.ToString(3); } }
     string VeriKlasoru { get { return Path.GetDirectoryName(Path.GetFullPath(secimYolu)); } }
 
-    void GuncellemeyiBaslat(bool guncellendi)
+    // Bütün bildirimler buradan geçer: tıklanınca neyin açılacağını en son gösterilen belirler.
+    void Balon(int sure, string baslik, string yazi, WF.ToolTipIcon simge, bool guncelleme = false)
+    {
+        balonGuncelleme = guncelleme;
+        tepsi.ShowBalloonTip(sure, baslik, string.IsNullOrEmpty(yazi) ? baslik : yazi, simge);
+    }
+
+    void GuncellemeyiBaslat(bool guncellendi, bool guncellenemedi)
     {
         guncelSaat.Tick += (s, e) => { guncelSaat.Interval = TimeSpan.FromHours(1); GuncellemeBak(true, false); };
         guncelSaat.Start();
+        if (guncellenemedi)
+        {
+            // Kurucu Widgy'yi kapattıktan sonra takıldı ve eskisini geri açtı; nedeni bu dosyada.
+            string dosya = Path.Combine(VeriKlasoru, "guncelleme.txt"), hata = Oku(dosya);
+            try { File.Delete(dosya); } catch (Exception) { }
+            GuncelDurumu(Guncelleme.Hata, "Güncellenemedi: " + hata);
+            GuncelBalonu("Widgy güncellenemedi", hata);
+        }
         if (!guncellendi) return;
         using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("surum.json"))
             GuncelBalonu("Widgy " + Surum + " kuruldu", "• " + string.Join("\n• ", SurumBilgisi.Coz(s).Yenilikler));
@@ -52,8 +67,7 @@ public partial class Uygulama
 
     void GuncelBalonu(string baslik, string yazi)
     {
-        balonGuncelleme = true;
-        tepsi.ShowBalloonTip(10000, baslik, yazi, WF.ToolTipIcon.Info);
+        Balon(10000, baslik, yazi, WF.ToolTipIcon.Info, true);
     }
 
     void GuncelDurumu(Guncelleme durum, string yazi)
@@ -124,6 +138,7 @@ public partial class Uygulama
             File.Delete(ilerleme);
             string deneme = Environment.GetEnvironmentVariable("WIDGY_INSTALL_PS1");
             await Task.Run(() => File.WriteAllBytes(betik, string.IsNullOrEmpty(deneme) ? Indir("kurulum/install.ps1") : File.ReadAllBytes(deneme)));
+            if (Kapaniyor) { File.Delete(betik); return; } // İndirirken Çıkış denmiş.
             using (var p = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + betik + "\" -Sessiz") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory }))
             {
                 while (!p.HasExited)
@@ -141,6 +156,8 @@ public partial class Uygulama
         try { File.Delete(betik); File.Delete(ilerleme); } catch (Exception) { }
         GuncelDurumu(Guncelleme.Hata, "Güncellenemedi: " + hata);
         GuncelBalonu("Widgy güncellenemedi", hata);
+        // Bu sırada seçim penceresi kapatıldıysa ve başka widget yoksa Widgy görünmez kalmasın.
+        if (secim == null && Widgetlar.TrueForAll(w => !w.Acik())) SecimAc();
     }
 
     static string Oku(string dosya)

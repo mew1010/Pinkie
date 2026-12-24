@@ -63,6 +63,7 @@ try {
         if (Test-Path -LiteralPath $exe) { throw "$exe silinemedi" }
         $files = @($startMenu, $desktop, $progress, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt") + ('oku.ps1', 'giris.ps1', 'yaz.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
         Remove-Item -LiteralPath $files -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path "$data\widgy-guncelle-*.ps1" -Force -ErrorAction SilentlyContinue
         foreach ($d in $limit, $dir, $data) { try { [IO.Directory]::Delete($d) } catch { } }   # yalnız boşsa silinir
         if ((Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue).Widgy) { Remove-ItemProperty -Path $runKey -Name Widgy }
         Remove-Item -LiteralPath $uninstallKey -Recurse -Force -ErrorAction SilentlyContinue
@@ -98,8 +99,9 @@ try {
         try { Move-Item -LiteralPath "$exe.yeni" -Destination $exe -Force; break }
         catch {
             if ($i -lt 10) { Start-Sleep -Seconds 1; continue }
-            # eskisi yeniden açılsın
-            if ($wasPinkie -and (Test-Path -LiteralPath "$oldPinkie\Pinkie.exe")) { Start-Process "$oldPinkie\Pinkie.exe" -WorkingDirectory $oldPinkie }
+            # eskisi yeniden açılsın (-Sessiz'de aşağıdaki catch açar)
+            if ($Sessiz) { }
+            elseif ($wasPinkie -and (Test-Path -LiteralPath "$oldPinkie\Pinkie.exe")) { Start-Process "$oldPinkie\Pinkie.exe" -WorkingDirectory $oldPinkie }
             elseif (Test-Path -LiteralPath $exe) { Start-Process $exe -ArgumentList '--autostart' -WorkingDirectory $dir }
             throw
         }
@@ -137,8 +139,11 @@ try {
     # Masaüstü simgesi bir kez konur; sonradan silindiyse güncelleme geri getirmez.
     $links = @($startMenu) + @(if (-not (Get-ItemProperty -Path $uninstallKey -ErrorAction SilentlyContinue).DesktopIcon) { $desktop })
     foreach ($path in $links) {
-        $l = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
-        $l.TargetPath = $exe; $l.WorkingDirectory = $dir; $l.IconLocation = "$exe,0"; $l.Description = 'Widgy'; $l.Save()
+        try {
+            $l = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+            $l.TargetPath = $exe; $l.WorkingDirectory = $dir; $l.IconLocation = "$exe,0"; $l.Description = 'Widgy'; $l.Save()
+        }
+        catch { Write-Host "Kısayol konamadı ($path): $_" }   # klasör korumalı olabilir; kurulum sürsün
     }
     # İlk kurulumda Windows ile açılır; sonradan çark menüsünden kapatıldıysa güncelleme geri açmaz.
     $run = Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue
@@ -168,7 +173,11 @@ try {
 }
 catch {
     Write-Host "HATA: $_"
-    if ($Sessiz) { try { [IO.File]::WriteAllText($progress, "$_") } catch { }; exit 1 }
+    if ($Sessiz) { try { [IO.File]::WriteAllText($progress, "$_") } catch { }
+        # Widgy bu yüzden kapandıysa geri aç; nedeni oradan görünür.
+        if (-not (Get-Process Widgy -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $exe)) { Start-Process $exe -ArgumentList '--guncellenemedi' -WorkingDirectory $dir }
+        exit 1
+    }
     # Widgy-Setup.exe çıktıyı okur; Enter beklenmez
     if (-not [Console]::IsOutputRedirected) { Read-Host 'Kapatmak için Enter' | Out-Null }
     exit 1

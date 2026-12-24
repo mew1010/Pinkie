@@ -155,6 +155,6 @@ public partial class Uygulama
         }
         // Defter bu arada silinmiş ya da adı değişmiş olabilir; not kaybolmasın diye yeni defter olur.
         else YeniNot(null, g.Metin, false, string.IsNullOrEmpty(g.Baslik) ? g.Defter ?? "" : g.Baslik, true).not.GelenId = g.Id;
-        tepsi.ShowBalloonTip(5000, "Claude not ekledi", d != null ? d.Ozet() : string.IsNullOrEmpty(g.Baslik) ? g.Metin.Substring(0, Math.Min(60, g.Metin.Length)) : g.Baslik, WF.ToolTipIcon.Info);
+        Balon(5000, "Claude not ekledi", d != null ? d.Ozet() : string.IsNullOrEmpty(g.Baslik) ? g.Metin.Substring(0, Math.Min(60, g.Metin.Length)) : g.Baslik, WF.ToolTipIcon.Info);
     }
 }

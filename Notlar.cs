@@ -2405,10 +2405,10 @@ public partial class Uygulama : Application{
             // -3: yalnızca ileti alan, görünmez pencere.
             kisayol = new HwndSource(new HwndSourceParameters("YapiskanNotlarKisayol") { ParentWindow = new IntPtr(-3) });
             kisayol.AddHook(KisayolGeldi);
-            sagTik = new SagTik(kisayol, PanodanNot, m => tepsi.ShowBalloonTip(5000, "Nota eklenemedi", m, WF.ToolTipIcon.Info));
+            sagTik = new SagTik(kisayol, PanodanNot, m => Balon(5000, "Nota eklenemedi", m, WF.ToolTipIcon.Info));
         }
         if (!RegisterHotKey(kisayol.Handle, 1, CtrlAltTekrarsiz, 'N'))
-            tepsi.ShowBalloonTip(10000, "Ctrl+Alt+N kullanılamıyor", "Başka bir program bu kısayolu almış.", WF.ToolTipIcon.Warning);
+            Balon(10000, "Ctrl+Alt+N kullanılamıyor", "Başka bir program bu kısayolu almış.", WF.ToolTipIcon.Warning);
         if (!File.Exists(SagTikKapali)) sagTik.Ac(true);
     }
 
@@ -2483,7 +2483,7 @@ public partial class Uygulama : Application{
         try { metin = Clipboard.GetText(); } catch (ExternalException) { }
         if (metin != "") YeniNot(null, metin);
         else if (NotPenceresi.PanodaResimVar()) YeniNot(null, "").ResimYapistir();
-        else tepsi.ShowBalloonTip(5000, "Pano boş", "Önce bir yazı ya da resim kopyala.", WF.ToolTipIcon.Info);
+        else Balon(5000, "Pano boş", "Önce bir yazı ya da resim kopyala.", WF.ToolTipIcon.Info);
     }
 
     void SaatiIsle()
@@ -2499,7 +2499,7 @@ public partial class Uygulama : Application{
             p.TarihYaz();
             if (!geldi) continue;
             p.OneGetir();
-            tepsi.ShowBalloonTip(10000, "Hatırlatma", p.not.Ozet(), WF.ToolTipIcon.Info);
+            Balon(10000, "Hatırlatma", p.not.Ozet(), WF.ToolTipIcon.Info);
             Degisti();
         }
     }
@@ -2736,7 +2736,7 @@ public partial class Uygulama : Application{
         try { Depo.Yaz(yol, notlar); hataGosterildi = false; return true; }
         catch (Exception h)
         {
-            if (!hataGosterildi) tepsi.ShowBalloonTip(10000, "Notlar kaydedilemedi", h.Message, WF.ToolTipIcon.Error);
+            if (!hataGosterildi) Balon(10000, "Notlar kaydedilemedi", h.Message, WF.ToolTipIcon.Error);
             hataGosterildi = true;
             kayit.Start();
             return false;
@@ -2761,7 +2761,7 @@ public partial class Uygulama : Application{
         // Adı eski kalır: önceki sürümle aynı anda açılıp aynı notları yazmasınlar.
         using (var isaret = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlar", out ilk))
         {
-            bool guncellendi = arg.Contains("--guncellendi"), sessiz = arg.Contains("--autostart");
+            bool guncellendi = arg.Contains("--guncellendi"), guncellenemedi = arg.Contains("--guncellenemedi"), sessiz = arg.Contains("--autostart");
             if (!ilk) { if (!sessiz) isaret.Set(); return; }
             // Kurucu, güncellemeden ve kaldırmadan önce programı bununla kaydettirip kapatır (kurulum/install.ps1).
             using (var kapat = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlarKapat"))
@@ -2777,7 +2777,7 @@ public partial class Uygulama : Application{
                     (s, z) => app.Dispatcher.BeginInvoke(new Action(app.YenidenAcildi)), null, -1, false);
                 ThreadPool.RegisterWaitForSingleObject(kapat,
                     (s, z) => app.Dispatcher.BeginInvoke(new Action(app.Cik)), null, -1, false);
-                app.Startup += (s, e) => app.Basla(sessiz, guncellendi);
+                app.Startup += (s, e) => app.Basla(sessiz, guncellendi, guncellenemedi);
                 app.Run();
             }
             catch (Exception h)

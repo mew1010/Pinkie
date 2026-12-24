@@ -189,6 +189,14 @@ jobs:
           if (Pencere 'Widgy') { throw 'güncellemeden sonra seçim penceresi açıldı' }
           if (Get-ChildItem "$env:LOCALAPPDATA\Widgy" | Where-Object Name -match 'guncelle') { throw 'güncelleme dosyası kaldı' }
           Not-Var
+          # Widgy kapandıktan sonra takılan güncelleme: Widgy geri açılır, neden görünür
+          Start-Process $exe; Bekle 'seçim penceresi' { Pencere 'Widgy' }
+          $eski = (Get-Process Widgy).Id
+          $kilit = [IO.File]::Open("$dir\LimitWidget\giris.ps1", 'Open', 'Read', 'None')
+          Bas 'Güncelleme ara'; Bas 'Güncelle'
+          Bekle 'takılan güncellemeden sonra açılsın' { $p = @(Get-Process Widgy -ErrorAction SilentlyContinue); $p.Count -eq 1 -and $p[0].Id -ne $eski -and (LimitPenceresi) }
+          $kilit.Dispose(); Start-Sleep 2; Resim 'guncellenemedi'; Not-Var
+          if (Test-Path "$env:LOCALAPPDATA\Widgy\guncelleme.txt") { throw 'hata okunmadı' }
           $iki = (Get-Process Widgy).Id
 
           # İndirilemezse kurulu olan yerinde ve açık kalır

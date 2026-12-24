@@ -39,17 +39,17 @@ public partial class Uygulama
         }
     }
 
-    public void Basla(bool sessiz, bool guncellendi)
+    public void Basla(bool sessiz, bool guncellendi, bool guncellenemedi)
     {
         string[] secili = { };
         try { secili = File.ReadAllLines(secimYolu); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         var acilacak = Widgetlar.Where(w => secili.Contains(w.Kod)).ToList();
         if (sessiz && acilacak.Count == 0) { Cik(); return; }
         // Pencere önce açılır ki defter onun yanına yerleşsin.
-        if (!sessiz && !(guncellendi && acilacak.Count > 0)) SecimAc();
+        if (!sessiz && !((guncellendi || guncellenemedi) && acilacak.Count > 0)) SecimAc();
         foreach (var w in acilacak) Dene(w.Ac);
         if (secim != null) { secim.Yenile(); secim.Activate(); }
-        GuncellemeyiBaslat(guncellendi);
+        GuncellemeyiBaslat(guncellendi, guncellenemedi);
     }
 
     // Program açıkken yeniden başlatıldı.
@@ -68,7 +68,7 @@ public partial class Uygulama
             {
                 secim = null;
                 // Masaüstünde hiçbir şey yoksa arka planda durmanın anlamı yok.
-                if (!Kapaniyor && Widgetlar.All(w => !w.Acik())) Cik();
+                if (!Kapaniyor && GuncelDurum != Guncelleme.Kuruluyor && Widgetlar.All(w => !w.Acik())) Cik();
             };
         }
         secim.Yenile();
