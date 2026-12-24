@@ -113,7 +113,7 @@ public class MuzikWidget : Window, IMiknatisli
             gecen.Text = SureYazisi(sure.Value);
             if (!sureYaziliyor && !sure.IsMouseCaptureWithin) Sar();
         };
-        sure.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((s, e) => Sar()));
+        sure.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler((s, e) => { if (!e.Canceled) Sar(); }));
         disli.Click += (s, e) => MenuAc();
         MouseRightButtonUp += (s, e) => MenuAc();
         MouseWheel += (s, e) => { if (ses.IsEnabled) ses.Value += e.Delta > 0 ? 0.05 : -0.05; };
@@ -334,6 +334,7 @@ public class MuzikWidget : Window, IMiknatisli
         if (kapandi) return;
         Birak();
         sarildi = DateTime.MinValue;
+        if (sure.IsMouseCaptureWithin) Mouse.Capture(null); // Eski parçada süren sarma yenisine uygulanmasın.
         try
         {
             oturum = yonetici.GetCurrentSession();
