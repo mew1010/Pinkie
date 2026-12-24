@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.7.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.7.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.7.1")]
 
 [DataContract]
 public class Sayfa
@@ -104,6 +104,8 @@ public class Not : Sayfa
     [DataMember] public string Ertelendi;
     // Yırtık kağıt kapak cebinde: penceresi yoktur.
     [DataMember] public bool Cepte;
+    // Çarpıyla kapatıldı: program yeniden açılınca da kapalı kalır.
+    [DataMember] public bool Kapali;
 
     // Açık sayfanın defterde kalanlar arasındaki sırası, 0'dan başlar.
     public int Sira { get { return Onceki == null ? 0 : Onceki.Count; } }
@@ -994,7 +996,9 @@ public partial class NotPenceresi : Window
         };
         Deactivated += (s, e) => { AramaKapat(); SutunGoster(); };
         Activated += (s, e) => SutunGoster();
-        // Alt+F4 de çarpı gibi toplayıp gizler; tepsi simgesi geri getirir.
+        // Tag doluysa pencere kapatılmadı, yok ediliyor (Pinkie seçimden çıktı, not silindi).
+        IsVisibleChanged += (s, e) => { if (app.Kapaniyor || Tag != null) return; not.Kapali = !IsVisible; app.Degisti(); };
+        // Alt+F4 de çarpı gibi toplayıp gizler; tepsi menüsündeki "Notları göster" geri getirir.
         Closing += (s, e) => { AramaKapat(); SahneKapat(); if (!app.Kapaniyor && Tag == null) { e.Cancel = true; Sonra(() => app.Kapat(this)); } };
     }
 
@@ -2362,22 +2366,21 @@ public partial class Uygulama : Application{
         var notOgeleri = new[] {
             new WF.MenuItem("Yeni not\tCtrl+Alt+N", (s, e) => YeniNot(null)),
             new WF.MenuItem("Panodan yeni not", (s, e) => PanodanNot()),
-            new WF.MenuItem("Notları göster", (s, e) => Goster(false)),
+            new WF.MenuItem("Notları göster", (s, e) => Goster()),
             new WF.MenuItem("Notlarda ara", (s, e) => AramaAc()),
             new WF.MenuItem("-")
         };
         tepsi.ContextMenu = new WF.ContextMenu(new[] { new WF.MenuItem("Widget seç…", (s, e) => SecimAc()), new WF.MenuItem("Güncelle  ·  Sürüm " + Surum, (s, e) => GuncellemeBak(false, true)), new WF.MenuItem("-") }
             .Concat(notOgeleri).Concat(new[] { new WF.MenuItem("Çıkış", (s, e) => Cik()) }).ToArray());
         tepsi.ContextMenu.Popup += (s, e) => { foreach (var m in notOgeleri) m.Visible = PinkieAcik; };
-        Action one = () => { if (PinkieAcik) Goster(false); else SecimAc(); };
         tepsi.BalloonTipClicked += (s, e) =>
         {
-            if (!balonGuncelleme) { one(); return; }
+            if (!balonGuncelleme) { foreach (var p in Windows.OfType<NotPenceresi>().Where(p => p.IsVisible)) p.OneAl(); return; }
             balonGuncelleme = false;
             if (GuncelDurum == Guncelleme.Var) Guncelle(); else SecimAc();
         };
         tepsi.BalloonTipClosed += (s, e) => balonGuncelleme = false;
-        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) one(); };
+        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) SecimAc(); };
         tepsi.Visible = true;
         saat.Tick += (s, e) => SaatiIsle();
     }
@@ -2388,11 +2391,14 @@ public partial class Uygulama : Application{
         Ses.Acik = File.Exists(SeslerAcik);
         CopuTemizle();
         int sira = 0;
-        // Hepsi kenara yapışıksa biri yine açılır ki programın açıldığı görünsün.
-        var ilk = notlar.Where(n => n.Silindi == null && n.Iz == 0).OrderBy(n => n.Kenarda != 0).FirstOrDefault();
-        if (ilk != null) { ilk.Kenarda = 0; Ortala(ilk); }
-        // Ortadaki defter en son açılır ki ötekilerin üstünde dursun.
-        foreach (var n in notlar.Where(n => n.Silindi == null && !n.Cepte).OrderBy(n => n == ilk)) new NotPenceresi(n, this).KapakliAc(n.Iz == 0 && n != ilk ? ++sira : 0);
+        var acilan = notlar.Where(n => n.Silindi == null && !n.Cepte).ToList();
+        // Karta tıklandı ama hepsi kapalı kalmış: bir şey görünsün diye açılır. Açılışta kapalı olan kapalı kalır.
+        if (!basliyor && acilan.All(n => n.Kapali)) acilan.ForEach(n => n.Kapali = false);
+        foreach (var n in acilan)
+        {
+            var p = new NotPenceresi(n, this); // Kapalı defterin penceresi de durur: arama ve hatırlatıcı onu bulur.
+            if (!n.Kapali) p.KapakliAc(n.Iz == 0 ? sira++ : 0);
+        }
         if (notlar.All(n => n.Silindi != null || n.Cepte)) YeniNot(null, "", true);
         saat.Start();
         KisayoluKur();
@@ -2628,7 +2634,7 @@ public partial class Uygulama : Application{
         Degisti();
     }
 
-    // Program açılırken ilk defter ekranın ortasında ve en az olağan boyda durur; seçim penceresi açıksa onun sağındaki boşlukta.
+    // Yeni açılan ilk defter ekranın ortasında ve en az olağan boyda durur; seçim penceresi açıksa onun sağındaki boşlukta.
     void Ortala(Not n)
     {
         var alan = SecimdenKalan(SystemParameters.WorkArea);
@@ -2709,15 +2715,15 @@ public partial class Uygulama : Application{
         YapraklariYenile();
     }
 
-    // Kapak gizliyken gösterilen her defterde açılır; hepsi: program yeniden başlatılmak istendi, görünenlerde de açılır.
-    public void Goster(bool hepsi)
+    // Kapalı olanlar dahil bütün defterler; kapak yalnız kapalı olanlarda oynar.
+    void Goster()
     {
         if (toplanan.Count > 0) return;
         int sira = 0;
         var acik = Windows.OfType<NotPenceresi>().ToList();
         foreach (var p in acik)
         {
-            if (hepsi || !p.IsVisible) p.KapakliAc(p.not.Iz == 0 ? sira++ : 0); else p.OneAl();
+            if (!p.IsVisible) p.KapakliAc(p.not.Iz == 0 ? sira++ : 0); else p.OneAl();
             p.Activate();
         }
         if (acik.Count == 0) YeniNot(null, "", true);
@@ -2775,7 +2781,7 @@ public partial class Uygulama : Application{
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Widgy");
                 var app = new Uygulama(Path.Combine(klasor, "notlar.json"), Path.Combine(secim, "secim.txt"));
                 ThreadPool.RegisterWaitForSingleObject(isaret,
-                    (s, z) => app.Dispatcher.BeginInvoke(new Action(app.YenidenAcildi)), null, -1, false);
+                    (s, z) => app.Dispatcher.BeginInvoke(new Action(app.SecimAc)), null, -1, false);
                 ThreadPool.RegisterWaitForSingleObject(kapat,
                     (s, z) => app.Dispatcher.BeginInvoke(new Action(app.Cik)), null, -1, false);
                 app.Startup += (s, e) => app.Basla(sessiz, guncellendi, guncellenemedi);

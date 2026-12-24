@@ -94,6 +94,35 @@ jobs:
           if ((Kart).Current.BoundingRectangle -ne $y2) { throw "yeri unuttu: $((Kart).Current.BoundingRectangle)" }
           $w | Stop-Process -Force; Start-Sleep 1
 
+      - name: Defterler son halini hatırlar
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $ae = [Windows.Automation.AutomationElement]
+          function Pencereler($ad) { @($ae::RootElement.FindAll('Children', (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad))) }
+          function Bekle($ne, $kosul) { foreach ($i in 1..40) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; throw "olmadı: $ne" }
+          $veri = "$PWD\defter-veri"; New-Item -ItemType Directory $veri | Out-Null; Set-Content "$veri\secim.txt" 'pinkie'
+          [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":300,"Y":60,"En":444,"Boy":500},{"Metin":"iki","X":100,"Y":60,"En":444,"Boy":500,"Kapali":true}]')
+          function Ac { Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru }
+          function Kayitli { (Get-Content "$veri\notlar.json" -Raw | ConvertFrom-Json).Kapali -join ',' }
+          $w = Ac; Bekle 'açık defter' { Pencereler 'Pinkie' }; Start-Sleep 3
+          $p = Pencereler 'Pinkie'
+          if ($p.Count -ne 1) { throw "kapalı defter açıldı: $($p.Count)" }
+          $y = $p[0].Current.BoundingRectangle
+          if ([Math]::Abs($y.Left - 300) -gt 2 -or [Math]::Abs($y.Top - 60) -gt 2) { throw "defter yerinde değil: $y" }
+          $p[0].GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+          Bekle 'kapandığı yazılsın' { (Kayitli) -eq 'True,True' }
+          $w | Stop-Process -Force; Start-Sleep 1; $w = Ac; Start-Sleep 5
+          if ($w.HasExited -or (Pencereler 'Pinkie')) { throw 'kapatılan defter açılışta geri geldi' }
+          # Yeniden başlatmak (tepsi simgesiyle aynı yol) yalnız seçim penceresini açar
+          Start-Process .\Widgy.exe; Bekle 'seçim penceresi' { Pencereler 'Widgy' }; Start-Sleep 2
+          if (Pencereler 'Pinkie') { throw 'seçim penceresiyle defterler de açıldı' }
+          # Karttan kapatıp açınca görünürler
+          $k = (Pencereler 'Widgy')[0].FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, 'Pinkie')).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
+          $k.Toggle(); $k.Toggle(); Bekle 'defterler gelsin' { (Pencereler 'Pinkie').Count -eq 2 }
+          Bekle 'açıldığı yazılsın' { (Kayitli) -eq 'False,False' }
+          $w | Stop-Process -Force; Start-Sleep 1
+
       - name: Kur, seç, güncelle, kaldır
         run: |
           $ErrorActionPreference = 'Stop'

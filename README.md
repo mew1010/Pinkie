@@ -8,9 +8,9 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 
-Sürüm: 0.7.0
+Sürüm: 0.7.1
 
-Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye sağ tıklayıp **Widget seç…** ile açılır.
+Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 
 ## Kurulum
 
@@ -36,6 +36,7 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 - Ekran kenarına yapışma, başlığa çift tıklayınca katlanma, üstte tutma.
 - Sayfayı PNG, defteri PDF olarak kaydetme.
 - Bütün notlarda arama ve çöp kutusu.
+- Son halini hatırlar: çarpıyla kapattığın defter kapalı, açık olan bıraktığın yerde kalır. Hepsini saatin yanındaki simgeye sağ tıklayıp **Notları göster** açar.
 - İsteğe bağlı: her programda sağ tıkla seçili yazıyı nota ekleme (çark menüsünden kapatılır).
 
 | Kısayol | İş |

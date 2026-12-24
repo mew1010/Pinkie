@@ -24,7 +24,7 @@ public partial class Uygulama
 {
     readonly string secimYolu;
     SecimPenceresi secim;
-    bool okundu;
+    bool okundu, basliyor;
     public bool PinkieAcik;
 
     List<Widget> widgetlar;
@@ -48,18 +48,14 @@ public partial class Uygulama
         if (sessiz && acilacak.Count == 0) { Cik(); return; }
         // Pencere önce açılır ki defter onun yanına yerleşsin.
         if (!sessiz && !((guncellendi || guncellenemedi) && acilacak.Count > 0)) SecimAc();
+        basliyor = true;
         foreach (var w in acilacak) Dene(w.Ac);
+        basliyor = false;
         if (secim != null) { secim.Yenile(); secim.Activate(); }
         GuncellemeyiBaslat(guncellendi, guncellenemedi);
     }
 
-    // Program açıkken yeniden başlatıldı.
-    public void YenidenAcildi()
-    {
-        if (PinkieAcik) Goster(true);
-        SecimAc();
-    }
-
+    // Tepsi simgesine tıklandı ya da program açıkken yeniden başlatıldı.
     public void SecimAc()
     {
         if (secim == null)
