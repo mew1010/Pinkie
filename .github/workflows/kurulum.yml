@@ -86,7 +86,7 @@ jobs:
           Start-Sleep 1; Resim 'muzik-dolu'
           Bas 'Ayarlar'; Start-Sleep 1; Resim 'muzik-ayar'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
           # İlerleme: kendiliğinden yürür, tıklanan yere sarar
-          function Ilerleme { (Bul 'İlerleme').GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).Current }
+          function Ilerleme { (Bul 'İlerleme').GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).Current | Select-Object Value, Maximum }   # Current canlıdır, o anki değer kopyalanır
           $i1 = Ilerleme; Start-Sleep 3; $i2 = Ilerleme; Write-Host "ilerleme: $($i1.Value) -> $($i2.Value) / $($i2.Maximum)"
           if ($i2.Maximum -ne 200 -or $i1.Value -lt 30 -or $i2.Value - $i1.Value -lt 2 -or $i2.Value - $i1.Value -gt 5) { throw 'ilerleme yürümüyor' }
           $s = (Bul 'İlerleme').Current.BoundingRectangle
