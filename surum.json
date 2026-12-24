@@ -1,6 +1,7 @@
 {
   "surum": "0.6.1",
   "yenilikler": [
+    "Limitler: yenileme aralığı kaymıyor; okuma aksarsa yüzdenin ne kadar eski olduğu yazıyor",
     "Limitler: fare üstündeyken bilgi kutusu öteki pencerelerin arkasında kalmıyor",
     "Limitler: cam zemin, duvar kâğıdının bulanık halini gösteriyor",
     "Limitler: ayarlar üç grupta toplandı, açma kapama anahtarları geldi",

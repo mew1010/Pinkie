@@ -200,8 +200,7 @@ public partial class LimitWidget
         ust.Children.Add(KartDugmesi("↻", "Şimdi yenile", false, ElleYenile));
         ust.Children.Add(KartDugmesi("⚙", "Ayarlar", kSayfa == Sayfa.Ayarlar, () => SayfaSec(Sayfa.Ayarlar)));
         ust.Children.Add(KartDugmesi("Son 7 gün", "Hangi gün ne kadar kullandın", kSayfa == Sayfa.Gunler, () => SayfaSec(Sayfa.Gunler)));
-        DateTimeOffset an;
-        var son = Yazi(okunuyor || yenileniyor ? "Okunuyor…" : DateTimeOffset.TryParse(veri.An, CultureInfo.InvariantCulture, DateTimeStyles.None, out an) ? an.LocalDateTime.ToString("HH:mm") : "", 12, soluk);
+        var son = Yazi(okunuyor || yenileniyor ? "Okunuyor…" : SonOkuma == null ? "" : SonOkuma.Value.ToString("HH:mm"), 12, soluk);
         son.VerticalAlignment = VerticalAlignment.Center;
         son.ToolTip = "Son okuma";
         ust.Children.Add(son);
@@ -232,7 +231,7 @@ public partial class LimitWidget
             }
             var baslik = new TextBlock { FontSize = 15, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, p.Children.Count == 0 ? 0 : 16, 0, 0) };
             baslik.Inlines.Add(new Run("● ") { Foreground = renkler[ad] });
-            baslik.Inlines.Add(new Run(Baslik(ad)));
+            baslik.Inlines.Add(new Run(Baslik(ad) + Eskilik(ad)));
             p.Children.Add(baslik);
             if (not != null)
             {

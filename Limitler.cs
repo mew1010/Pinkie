@@ -834,7 +834,7 @@ public partial class LimitWidget : Window
     double UcanEni(int no)
     {
         string ad = gosterilen[no], not = Durumu(ad);
-        double en = Math.Min(150, YaziEni(Baslik(ad), 13)) + (not == null ? 25 : 0);
+        double en = Math.Min(200, YaziEni(Baslik(ad) + Eskilik(ad), 13)) + (not == null ? 25 : 0);
         if (not != null) en = Math.Max(en, Neden(ad) != null ? 160 : YaziEni(not, 13));
         else
         {
@@ -861,7 +861,7 @@ public partial class LimitWidget : Window
         string ad = gosterilen[ucanNo], not = Durumu(ad);
         cizilenEn = UcanEni(ucanNo);
         double bas = UcanBas, ic = cizilenEn - bas - UcanSon;
-        var baslik = Yazi(Baslik(ad), 13, beyaz);
+        var baslik = Yazi(Baslik(ad) + Eskilik(ad), 13, beyaz);
         baslik.Width = not == null ? ic - 21 : ic;
         Koy(ucan, baslik, bas, 11);
         if (not != null)
@@ -993,8 +993,7 @@ public partial class LimitWidget : Window
         Satir(g, "Hep üstte", Anahtar("Hep üstte", ayar.Ustte == true, pembe, () => ayar.Ustte = ayar.Ustte != true));
         sonAnahtar = null;
 
-        DateTimeOffset an;
-        var ipucu = Yazi((Klasik ? "Taşımak için kartı sürükle" : "Taşımak için çubuğu sürükle") + (DateTimeOffset.TryParse(veri.An, CultureInfo.InvariantCulture, DateTimeStyles.None, out an) ? "  ·  son okuma " + an.LocalDateTime.ToString("HH:mm") : ""), 11.5, soluk);
+        var ipucu = Yazi((Klasik ? "Taşımak için kartı sürükle" : "Taşımak için çubuğu sürükle") + (SonOkuma == null ? "" : "  ·  son okuma " + SonOkuma.Value.ToString("HH:mm")), 11.5, soluk);
         ipucu.Margin = new Thickness(0, 10, 0, 0);
         p.Children.Add(ipucu);
     }
@@ -1143,6 +1142,7 @@ public partial class LimitWidget : Window
     async void Oku()
     {
         okunuyor = true;
+        var basla = DateTime.Now;
         var onceki = sonraki;
         sonraki = DateTime.MaxValue; // Okurken "Yenile"ye basılırsa değişir, o zaman hemen yeniden okunur.
         // Girişten sonra yalnızca yeni hesap okunur; ötekilerin son değeri kalır.
@@ -1168,19 +1168,35 @@ public partial class LimitWidget : Window
         if (gelen != null)
         {
             // Uykudan uyanınca ağ geç gelebilir: hesap okunamadıysa erken dene.
-            if (istenenler.Any(h => gelen.Al(h) != null && gelen.Al(h).Hata != null)) bekle = 30;
+            // Sürüyorsa olağan aralığa dön, hizmeti sık sorguyla yorma.
+            if (istenenler.Any(h => gelen.Al(h) != null && gelen.Al(h).Hata != null)) { if (!oncekiHatali) bekle = 30; oncekiHatali = true; }
+            else if (hepsi) oncekiHatali = false;
             gelen.Claude = Sec("Claude", gelen);
             gelen.Gemini = Sec("Gemini", gelen);
             gelen.ChatGPT = Sec("ChatGPT", gelen);
             veri = gelen;
             Haberler();
         }
-        if (sonraki == DateTime.MaxValue) sonraki = hepsi || bekle <= 30 ? DateTime.Now.AddSeconds(bekle) : onceki;
+        // Aralık okumanın başından sayılır; okuma uzun sürerse de ardı ardına başlamasın.
+        double kalan = Math.Max(10, bekle - (DateTime.Now - basla).TotalSeconds);
+        if (sonraki == DateTime.MaxValue) sonraki = hepsi || bekle <= 30 ? DateTime.Now.AddSeconds(kalan) : onceki;
         if (sonraki > DateTime.Now) yenileniyor = false;
         Yenile();
     }
 
-    readonly Dictionary<string, DateTime> sonIyi = new Dictionary<string, DateTime>();
+    bool oncekiHatali;
+    readonly Dictionary<string, DateTime> sonIyi = new Dictionary<string, DateTime>(); // hesabın son başarılı okuması
+
+    DateTime? SonOkuma { get { return sonIyi.Count == 0 ? (DateTime?)null : sonIyi.Values.Max(); } }
+
+    // Okuma aksadıysa yüzdenin ne kadar eski olduğu başlıkta görünsün.
+    string Eskilik(string ad)
+    {
+        DateTime iyi;
+        if (Durumu(ad) != null || !sonIyi.TryGetValue(ad, out iyi)) return "";
+        double dk = Math.Floor((DateTime.Now - iyi).TotalMinutes);
+        return dk < ayar.Yenileme.Value + 2 ? "" : " · " + (dk < 60 ? dk + " dk" : Math.Floor(dk / 60) + " sa") + " önce";
+    }
 
     // Okunmayan hesabın son değeri kalır; gelip geçici hatada da 10 dakika boyunca eski yüzde durur.
     HesapVerisi Sec(string ad, LimitVerisi gelen)
