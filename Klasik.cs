@@ -28,6 +28,7 @@ public partial class LimitWidget
     bool kAcik, kOnde; // kOnde: tepsiden açıldı, toplanana kadar pencerelerin önünde
     Sayfa kSayfa;
     Point klasikBas;
+    DateTime gecisSonu; // görünüm yeni değişti: pencere farenin altından kaysa da ayar sayfası biraz açık kalsın
 
     bool Klasik { get { return ayar.Gorunum == "classic"; } }
 
@@ -49,6 +50,7 @@ public partial class LimitWidget
         sekme = 1;
         durum = klasik ? Durum.Cubuk : Durum.Panel;
         uzerinde = igne = -1;
+        gecisSonu = DateTime.Now.AddSeconds(1);
         KlasikKur();
         ayrilma.Stop();
         ayrilma.Interval = TimeSpan.FromSeconds(4);

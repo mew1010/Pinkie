@@ -280,7 +280,7 @@ public partial class LimitWidget : Window
         KlasikKur();
 
         MouseEnter += (s, e) => { ayrilma.Stop(); yakin = true; if (Klasik) { KlasikAc(true); return; } if (durum == Durum.Kapali) Gec(Durum.Cubuk); else Hedefle(); };
-        MouseLeave += (s, e) => { ayrilma.Stop(); ayrilma.Interval = TimeSpan.FromMilliseconds(durum == Durum.Panel ? 1500 : 900); ayrilma.Start(); };
+        MouseLeave += (s, e) => { ayrilma.Stop(); ayrilma.Interval = TimeSpan.FromMilliseconds(DateTime.Now < gecisSonu ? 4000 : durum == Durum.Panel ? 1500 : 900); ayrilma.Start(); };
         ayrilma.Tick += (s, e) =>
         {
             ayrilma.Stop();
