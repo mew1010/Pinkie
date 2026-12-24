@@ -159,6 +159,7 @@ jobs:
           if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
           Fare 600 550; Start-Sleep 5; Resim 'eskikucuk'
           Fare 60 ($ust + 38); Resim 'eskibuyuk'
+          Fare 75 ($ust + 41) -Tikla; Resim 'eskidisli'
           Fare 600 550; Start-Sleep 2
           # Hızlı kapat-aç
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()

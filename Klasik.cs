@@ -25,7 +25,7 @@ public partial class LimitWidget
     readonly Canvas kIc = new Canvas { ClipToBounds = true };
     FrameworkElement kTam, kMini;
     Size kHedef;
-    bool kAcik;
+    bool kAcik, kOnde; // kOnde: tepsiden açıldı, toplanana kadar pencerelerin önünde
     Sayfa kSayfa;
     Point klasikBas;
 
@@ -59,15 +59,15 @@ public partial class LimitWidget
     {
         if (kAcik == ac) return;
         kAcik = ac;
-        if (!ac) kSayfa = Sayfa.Limitler;
+        if (!ac) { kSayfa = Sayfa.Limitler; kOnde = false; }
         KlasikDoldur();
     }
 
-    void KlasikSayfaAc(int hangi)
+    void KlasikSayfaAc(Sayfa sayfa)
     {
-        kSayfa = hangi == 0 ? Sayfa.Gunler : Sayfa.Ayarlar;
-        kAcik = true;
-        Topmost = true; // Öteki pencerelerin arkasındaysa görünsün; Seviye() toplanınca geri koyar.
+        kSayfa = sayfa;
+        kAcik = kOnde = true;
+        Seviye();
         KlasikDoldur();
         if (IsMouseOver) return;
         ayrilma.Stop();
@@ -133,6 +133,7 @@ public partial class LimitWidget
         bool ilk = kHedef.Width == 0, ayni = kHedef == hedef;
         kHedef = hedef;
         kTam.IsHitTestVisible = buyuk;
+        kMini.IsHitTestVisible = !buyuk; // Görünmezken de üstte durur, düğmeleri örtmesin.
         if (ilk || !SystemParameters.ClientAreaAnimation)
         {
             foreach (var d in new[] { WidthProperty, HeightProperty }) kKart.BeginAnimation(d, null);

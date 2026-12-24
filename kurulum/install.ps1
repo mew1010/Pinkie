@@ -175,7 +175,7 @@ catch {
     Write-Host "HATA: $_"
     if ($Sessiz) { try { [IO.File]::WriteAllText($progress, "$_") } catch { }
         # Widgy bu yüzden kapandıysa geri aç; nedeni oradan görünür.
-        if (-not (Get-Process Widgy -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath $exe)) { Start-Process $exe -ArgumentList '--guncellenemedi' -WorkingDirectory $dir }
+        if (-not (Get-Process Widgy -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId }) -and (Test-Path -LiteralPath $exe)) { Start-Process $exe -ArgumentList '--guncellenemedi' -WorkingDirectory $dir }
         exit 1
     }
     # Widgy-Setup.exe çıktıyı okur; Enter beklenmez

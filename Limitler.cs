@@ -183,7 +183,7 @@ public class Govde : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (DisliYari > 0.5) dc.DrawRectangle(neredeyseSaydam, null, Kopru);
+        if (DisliYari > 0.5 && !Kopru.IsEmpty) dc.DrawRectangle(neredeyseSaydam, null, Kopru);
         dc.DrawGeometry(Renk, null, Sekil);
         if (DisliYari > 0.5) dc.DrawEllipse(Renk, null, Disli, DisliYari, DisliYari);
     }
@@ -307,7 +307,7 @@ public partial class LimitWidget : Window
             new WF.MenuItem("Şimdi yenile", (s, e) => ElleYenile()),
             new WF.MenuItem("Ayarlar", (s, e) => PaneliAc(1)),
             new WF.MenuItem("Widget seç…", (s, e) => widgetSec()) });
-        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) PaneliAc(0); };
+        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) { if (Klasik) KlasikSayfaAc(Sayfa.Limitler); else PaneliAc(0); } };
 
         SourceInitialized += (s, e) =>
         {
@@ -356,7 +356,7 @@ public partial class LimitWidget : Window
     // Hep üstte kapalıysa en alta: masaüstünde dursun, pencerelerin üstüne çıkmasın. Panel açıkken yine de görünür.
     void Seviye()
     {
-        Topmost = ayar.Ustte == true || durum == Durum.Panel;
+        Topmost = ayar.Ustte == true || durum == Durum.Panel || Klasik && kAcik && (kOnde || kSayfa != Sayfa.Limitler);
         if (!Topmost) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(1), 0, 0, 0, 0, 0x13);
     }
 
@@ -499,7 +499,7 @@ public partial class LimitWidget : Window
     void PaneliAc(int hangi)
     {
         sekme = hangi;
-        if (Klasik) { KlasikSayfaAc(hangi); return; }
+        if (Klasik) { KlasikSayfaAc(hangi == 0 ? Sayfa.Gunler : Sayfa.Ayarlar); return; }
         PaneliKur();
         Gec(Durum.Panel);
         // Tepsiden açıldıysa fare hiç uğramayabilir; açık kalmasın.
@@ -593,7 +593,7 @@ public partial class LimitWidget : Window
         govde.Disli = Yer(Cubuk / 2 + 2, aAlt.Deger + 30);
         govde.DisliYari = 20 * oDisli.Deger;
         var kUc = Yer(0, aUst.Deger - 10);
-        govde.Kopru = new Rect(kUc, Yer(Math.Max(CubukDerin, aEn.Deger) + 12, aAlt.Deger + DisliYeri + 14));
+        govde.Kopru = !yakin ? Rect.Empty : new Rect(kUc, Yer(Math.Max(CubukDerin, aEn.Deger) + 12, aAlt.Deger + DisliYeri + 14));
         govde.InvalidateVisual();
         icerik.Clip = govde.Sekil;
 
@@ -721,7 +721,7 @@ public partial class LimitWidget : Window
         if (hafta != null) HalkaCiz(halkalar, sol, ust, dis, 2, hafta.Dolu, koyuIz, Uyari(hafta.Dolu, gri));
         HalkaCiz(halkalar, sol + 5, ust + 5, ic, 4, canli ? l.Dolu : 0, iz, canli ? Uyari(l.Dolu, renkler[ad]) : null);
         var logo = (FrameworkElement)Logo(ad, 17, canli ? beyaz : sonuk);
-        if (yenileniyor && canli && SystemParameters.ClientAreaAnimation)
+        if (yenileniyor && (h == null || !h.Eklenmemis) && SystemParameters.ClientAreaAnimation)
         {
             var don = new RotateTransform();
             logo.RenderTransformOrigin = new Point(0.5, 0.5);
