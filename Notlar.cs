@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.8.0")]
+[assembly: System.Reflection.AssemblyVersion("0.8.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.8.1")]
 
 [DataContract]
 public class Sayfa

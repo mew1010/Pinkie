@@ -8,7 +8,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 
-Sürüm: 0.8.0
+Sürüm: 0.8.1
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 
@@ -70,7 +70,8 @@ Sürüklediğin Müzik kartı ya da defter ötekinin kenarına yaklaşınca yap�
 ## Müzik
 
 - Çalan parçanın kapağını, adını ve sanatçısını gösterir; önceki, çal/duraklat, sonraki, karışık çalma ve tekrar düğmeleri vardır.
-- Ses çubuğu oynatıcının kendi sesini ayarlar; oynatıcı Windows'un ses karıştırıcısında bulunamazsa bilgisayarın sesini. Fare tekerleği de sesi değiştirir.
+- İlerleme çubuğu tıkladığın ya da sürüklediğin yere sarar; oynatıcı süre bildirmiyorsa soluk kalır.
+- Ses çubuğu fare hoparlörün üstüne gelince açılır, hoparlöre tıklayınca ses kapanır. Çubuk oynatıcının kendi sesini ayarlar; oynatıcı Windows'un ses karıştırıcısında bulunamazsa bilgisayarın sesini. Fare tekerleği de sesi değiştirir.
 - Dişliden ya da sağ tıkla: boyut, zemin (kapak, siyah, saydam), hep üstte.
 - Spotify, tarayıcı ve Windows'un medya denetimine bildiren öteki oynatıcılarla çalışır. Hesap bağlamak gerekmez, internete çıkmaz.
 - Masaüstünde durur; sürüklediğin yeri hatırlar. Oynatıcının desteklemediği düğme soluk kalır.
