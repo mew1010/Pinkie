@@ -7,6 +7,7 @@ using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using WF = System.Windows.Forms;
 
@@ -75,7 +76,19 @@ public partial class Uygulama
         GuncelDurum = durum;
         GuncelYazi = yazi;
         if (secim != null) secim.Yenile();
+        if (limit != null) limit.GuncelYaz();
     }
+
+    // Seçim penceresindeki ve Limitler'in ayarlarındaki güncelleme satırı.
+    public void GuncelYaz(TextBlock yazi, Button dugme)
+    {
+        yazi.Text = "Sürüm " + Surum + (GuncelYazi == "" ? "" : "  ·  " + GuncelYazi);
+        yazi.ToolTip = GuncelDurum == Guncelleme.Hata ? GuncelYazi : null;
+        dugme.Content = GuncelDurum == Guncelleme.Var ? "Güncelle" : "Güncelleme ara";
+        dugme.IsEnabled = GuncelDurum != Guncelleme.Bakiliyor && GuncelDurum != Guncelleme.Kuruluyor;
+    }
+
+    public void GuncelBas() { if (GuncelDurum == Guncelleme.Var) Guncelle(); else GuncellemeBak(false, false); }
 
     // sessiz: kendiliğinden bakıldı, yalnızca yeni sürüm varsa haber verilir. kur: bulunca hemen kurulsun (tepsi menüsü).
     public async void GuncellemeBak(bool sessiz, bool kur)

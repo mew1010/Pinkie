@@ -204,6 +204,10 @@ jobs:
           if ((Ayar).above -ne $false) { throw 'hep üstte kapanmadı' }
           Fare ($orta + 8) ($ust + 125) -Tikla; Resim 'siyah'
           if ((Ayar).background -ne 'black') { throw 'zemin değişmedi' }
+          # Ayarların en altındaki güncelleme satırı
+          function LimitDugme($ad) { Bul ($ae::FromHandle([Win.Api]::FindWindow([NullString]::Value, 'Limitler'))) 'Descendants' $ad }
+          $d = LimitDugme 'Güncelleme ara'; if ($d) { $d.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          Bekle 'ayarlarda güncelleme bulunsun' { LimitDugme 'Güncelle' }; Resim 'ayarguncelle'
           Fare ($orta - 92) ($ust + 125) -Tikla
           if ((Ayar).background -ne 'glass') { throw 'zemin cama dönmedi' }
           Fare ($orta - 105) ($ust + 29) -Tikla

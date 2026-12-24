@@ -19,7 +19,7 @@ Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındak
 1. [Widgy-Setup.exe](https://github.com/mew1010/Widgy/releases/latest/download/Widgy-Setup.exe) dosyasını indirip açın.
 2. **Kur**'a basın. Windows uyarı verirse **Ek bilgi › Yine de çalıştır**'ı seçin.
 
-Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ve masaüstüne simgesini koyar, Windows ile başlatır (seçim penceresinden kapatılır). Widgy açıkken saatte bir yeni sürüme bakar, varsa bir kez haber verir; bildirime, seçim penceresindeki **Güncelle**'ye ya da saatin yanındaki simgenin menüsündeki **Güncelle**'ye tıklayınca kendini yeniler ve açılır. Kurucuyu yeniden çalıştırmak da günceller. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
+Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ve masaüstüne simgesini koyar, Windows ile başlatır (seçim penceresinden kapatılır). Widgy açıkken saatte bir yeni sürüme bakar, varsa bir kez haber verir; bildirime, seçim penceresindeki ya da Limitler'in ayarlarındaki **Güncelle**'ye ya da saatin yanındaki simgenin menüsündeki **Güncelle**'ye tıklayınca kendini yeniler ve açılır. Kurucuyu yeniden çalıştırmak da günceller. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
 
 Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, yerlerine Widgy geçer: notların, limit ayarların ve geçmişin kalır, kurulu olanlar seçili gelir.
 

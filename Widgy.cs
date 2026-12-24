@@ -153,7 +153,7 @@ public partial class Uygulama
 
     void LimitAc()
     {
-        limit = new LimitWidget(SecimAc);
+        limit = new LimitWidget(this);
         limit.Closed += (s, e) =>
         {
             if (s != limit || limit.Istenerek || Kapaniyor) return;
@@ -247,7 +247,7 @@ public class SecimPenceresi : Window
         baslangic.Click += (s, e) => { app.BaslangicAcik = baslangic.IsChecked == true; Yenile(); };
         surum = (TextBlock)kok.FindName("surum");
         guncelle = (Button)kok.FindName("guncelle");
-        guncelle.Click += (s, e) => { if (app.GuncelDurum == Uygulama.Guncelleme.Var) app.Guncelle(); else app.GuncellemeBak(false, false); };
+        guncelle.Click += (s, e) => app.GuncelBas();
         Content = kok;
     }
 
@@ -256,11 +256,7 @@ public class SecimPenceresi : Window
         yazilan = true;
         for (int i = 0; i < kartlar.Count; i++) kartlar[i].IsChecked = app.Widgetlar[i].Acik();
         baslangic.IsChecked = app.BaslangicAcik;
-        var d = app.GuncelDurum;
-        surum.Text = "Sürüm " + Uygulama.Surum + (app.GuncelYazi == "" ? "" : "  ·  " + app.GuncelYazi);
-        surum.ToolTip = d == Uygulama.Guncelleme.Hata ? app.GuncelYazi : null;
-        guncelle.Content = d == Uygulama.Guncelleme.Var ? "Güncelle" : "Güncelleme ara";
-        guncelle.IsEnabled = d != Uygulama.Guncelleme.Bakiliyor && d != Uygulama.Guncelleme.Kuruluyor;
+        app.GuncelYaz(surum, guncelle);
         yazilan = false;
     }
 

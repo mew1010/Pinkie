@@ -211,7 +211,9 @@ public partial class LimitWidget : Window
     const double En = 360, Boy = 690, Cubuk = 66, Hucre = 96, UcanBoy = 96, Panel = 326, PanelEnCok = 610, Pay = 10, DisliYeri = 50, UstCubuk = 96;
     enum Durum { Kapali, Cubuk, Panel }
 
-    readonly Action widgetSec;
+    readonly Uygulama app;
+    TextBlock guncelYazi;
+    Button guncelDugme;
     readonly string klasor = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LimitWidget");
     readonly LimitAyari ayar;
     LimitVerisi veri = new LimitVerisi();
@@ -252,9 +254,9 @@ public partial class LimitWidget : Window
 
     public static IntPtr Masaustu() { return FindWindow("Progman", null); }
 
-    public LimitWidget(Action widgetSec)
+    public LimitWidget(Uygulama app)
     {
-        this.widgetSec = widgetSec;
+        this.app = app;
         ayar = AyarOku();
         Title = "Limitler";
         WindowStyle = WindowStyle.None;
@@ -311,7 +313,7 @@ public partial class LimitWidget : Window
             new WF.MenuItem("Son 7 gün", (s, e) => PaneliAc(0)),
             new WF.MenuItem("Şimdi yenile", (s, e) => ElleYenile()),
             new WF.MenuItem("Ayarlar", (s, e) => PaneliAc(1)),
-            new WF.MenuItem("Widget seç…", (s, e) => widgetSec()) });
+            new WF.MenuItem("Widget seç…", (s, e) => app.SecimAc()) });
         tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) { if (Klasik) KlasikSayfaAc(Sayfa.Limitler); else PaneliAc(0); } };
 
         SourceInitialized += (s, e) =>
@@ -1003,9 +1005,26 @@ public partial class LimitWidget : Window
         Satir(g, "Hep üstte", Anahtar("Hep üstte", ayar.Ustte == true, pembe, () => ayar.Ustte = ayar.Ustte != true));
         sonAnahtar = null;
 
-        var ipucu = Yazi((Klasik ? "Taşımak için kartı sürükle" : "Taşımak için çubuğu sürükle") + (SonOkuma == null ? "" : "  ·  son okuma " + SonOkuma.Value.ToString("HH:mm")), 11.5, soluk);
-        ipucu.Margin = new Thickness(0, 10, 0, 0);
-        p.Children.Add(ipucu);
+        var alt = new DockPanel { Margin = new Thickness(2, 10, 0, 0) };
+        guncelDugme = Dugme(null, pembe, app.GuncelBas);
+        guncelDugme.FontSize = 12;
+        DockPanel.SetDock(guncelDugme, Dock.Right);
+        alt.Children.Add(guncelDugme);
+        guncelYazi = Yazi("", 12, soluk);
+        guncelYazi.VerticalAlignment = VerticalAlignment.Center;
+        guncelYazi.TextTrimming = TextTrimming.CharacterEllipsis;
+        guncelYazi.Margin = new Thickness(0, 0, 8, 0);
+        alt.Children.Add(guncelYazi);
+        p.Children.Add(alt);
+        GuncelYaz();
+    }
+
+    // Ayarların en altındaki satır; panel yeniden kurulmaz ki kaydırıldığı yer bozulmasın.
+    public void GuncelYaz()
+    {
+        if (guncelDugme == null) return;
+        app.GuncelYaz(guncelYazi, guncelDugme);
+        guncelDugme.Opacity = guncelDugme.IsEnabled ? 1 : 0.45;
     }
 
     static Panel Grup(Panel p, string ad)
