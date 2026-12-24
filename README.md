@@ -7,7 +7,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Pinkie** | Spiralli not defteri |
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 
-Sürüm: 0.5.0
+Sürüm: 0.6.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye sağ tıklayıp **Widget seç…** ile açılır.
 
@@ -46,7 +46,7 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 
 ## Limitler
 
-- Ekranın kenarına yapışık siyah bir çubuk olarak durur. İstersen fare yokken küçük bir noktaya toplanır (Ayarlar › Fare yokken › Nokta).
+- Ekranın kenarına yapışık bir çubuk olarak durur. Zemini duvar kâğıdının bulanık halidir (cam); Ayarlar › Zemin'den siyah ya da saydam yapılır. İstersen fare yokken küçük bir noktaya toplanır (Ayarlar › Fare yokken › Nokta).
 - Hesap başına iki halka: içte 5 saatlik, dışta ince gri haftalık limit. Halkanın üstüne gelince yüzdeler sıfırlanma saatleriyle açılır; açılan kutuya tıklayınca açık kalır, halkaya tıklayınca limitler yenilenir.
 - Kullanmadığın hesabı halkasındaki çarpıyla gizle; Ayarlar › Hesaplar'dan geri gelir.
 - Alttaki dişli paneli açar: son 7 gün ve ayarlar.
@@ -54,7 +54,7 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 - Sürükleyince ekranın sağ, sol ya da üst kenarında istediğin yere yapışır.
 - Tempo çizgisi (eski görünümde): limit süresine eşit yayılsa doluluğun şu an olacağı yer.
 - %70, %90 ve sıfırlanma bildirimleri; saatin yanındaki simgede yüzde.
-- Ayarlar: boş dururken nokta ya da halkalar, yenileme aralığı, saat ya da geri sayım, boyut, saydamlık, hesap gizleme, bildirimler, hep üstte. Tam ekran oyun ve videoda gizlenir.
+- Ayarlar: boş dururken nokta ya da halkalar, yenileme aralığı, saat ya da geri sayım, boyut, zemin, hesap gizleme, bildirimler, hep üstte. Tam ekran oyun ve videoda gizlenir.
 
 Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut satırı aracı (Claude Code, Antigravity CLI ya da Codex CLI) yoksa kendi sitesinden kurulur, sonra tarayıcıda giriş açılır. ChatGPT bölümü Codex limitini gösterir, sohbetteki mesaj limitini değil.
 

@@ -9,7 +9,7 @@ $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
 if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
 & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /resource:surum.json /out:Widgy.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Guncelle.cs
+    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'

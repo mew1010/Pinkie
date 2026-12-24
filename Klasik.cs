@@ -21,7 +21,8 @@ public partial class LimitWidget
 
     // Pencere hep büyük halin boyundadır; kart içinde, ekran kenarına yakın köşeden büyüyüp küçülür.
     readonly Grid kKok = new Grid();
-    readonly Border kKart = new Border { BorderBrush = Firca("#6A6A6A"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14) };
+    readonly Border kKart = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14) };
+    static readonly Brush kenarlik = Firca("#6A6A6A");
     readonly Canvas kIc = new Canvas { ClipToBounds = true };
     FrameworkElement kTam, kMini;
     Size kHedef;
@@ -88,13 +89,16 @@ public partial class LimitWidget
 
     void KlasikDoldur()
     {
-        kKart.Background = new SolidColorBrush(Color.FromArgb((byte)(255 * ayar.Opaklik.Value), 14, 14, 14));
+        kKart.Background = ZeminFirca(14);
+        kKart.BorderBrush = Camli ? secili : kenarlik;
         kIc.Children.Clear();
+        kartCizim.Clear();
         kTam = KartKur();
         kMini = MiniKur();
         kIc.Children.Add(kTam);
         kIc.Children.Add(kMini);
         KlasikYerlestir();
+        Canlandir();
         if (!kAcik) Seviye();
     }
 
@@ -178,7 +182,7 @@ public partial class LimitWidget
 
     Button KartDugmesi(string yazi, string ipucu, bool basili, Action is_)
     {
-        var d = Dugme(yazi, basili ? Firca("#4D4D4D") : Firca("#2B2B2B"), is_);
+        var d = Dugme(yazi, basili ? Firca("#50FFFFFF") : Firca("#24FFFFFF"), is_);
         d.FontSize = 12;
         d.Padding = new Thickness(7, 2, 7, 3);
         d.Margin = new Thickness(6, 0, 0, 0);
@@ -238,11 +242,11 @@ public partial class LimitWidget
             }
             foreach (var a in Pencereler)
                 foreach (var l in h.Limitler.Where(x => x.Pencere == a.Kod && (!x.ModeleOzel || x.Dolu >= 0.5)).OrderBy(x => x.ModeleOzel)) // Modele özel limit kullanılmadıysa yer tutmaz.
-                    CubukEkle(p, a, l);
+                    CubukEkle(p, a, l, Gorunen(ad, l));
         }
     }
 
-    void CubukEkle(Panel p, Aralik a, LimitSatiri l)
+    void CubukEkle(Panel p, Aralik a, LimitSatiri l, Yay dolu)
     {
         bool model = l.ModeleOzel;
         var satir = new DockPanel { Margin = new Thickness(0, 6, 0, 4) };
@@ -255,7 +259,8 @@ public partial class LimitWidget
             DockPanel.SetDock(saat, Dock.Right);
             satir.Children.Add(saat);
         }
-        var yuzde = new TextBlock { Text = "%" + Tam(l.Dolu), FontSize = model ? 12 : 16, FontWeight = FontWeights.Bold, Foreground = Uyari(l.Dolu, beyaz) };
+        var yuzde = YuzdeYazi(dolu, model ? 12 : 16, beyaz, true, kartCizim);
+        yuzde.FontWeight = FontWeights.Bold;
         var ad = new TextBlock { Text = model ? "yalnızca " + l.Model : a.Ad, FontSize = model ? 12 : 13, Foreground = model ? soluk : beyaz, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         if (model) { DockPanel.SetDock(yuzde, Dock.Right); satir.Children.Add(yuzde); satir.Children.Add(ad); }
         else
@@ -270,7 +275,9 @@ public partial class LimitWidget
         double boy = model ? 4 : 8;
         var g = new Grid { Height = boy };
         g.Children.Add(new Border { Background = l.Dolu >= 90 ? taraliKirmizi : tarali, CornerRadius = new CornerRadius(boy / 2) });
-        g.Children.Add(new Border { Background = Uyari(l.Dolu, beyaz), CornerRadius = new CornerRadius(boy / 2), HorizontalAlignment = HorizontalAlignment.Left, Width = KartEn * Math.Min(100, l.Dolu) / 100 });
+        var cubuk = new Border { CornerRadius = new CornerRadius(boy / 2), HorizontalAlignment = HorizontalAlignment.Left };
+        g.Children.Add(cubuk);
+        Bagla(kartCizim, () => { cubuk.Width = KartEn * dolu.Deger / 100; cubuk.Background = Uyari(dolu.Deger, beyaz); });
         if (a.Saat > 0 && l.Biter != null && !model)
         {
             // Tempo çizgisi: limit süresine eşit yayılsaydı doluluğun şu an olacağı yer.

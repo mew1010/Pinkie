@@ -91,6 +91,7 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $($ad -replace '-') $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
@@ -150,11 +151,20 @@ jobs:
           Fare ($a.Width / 2 - 114) ($ust + 35) -Tikla; Resim 'ustpanel'
           function Ayar { Get-Content $limitAyar -Raw | ConvertFrom-Json }
           $orta = $a.Width / 2
+          Fare ($orta - 117) ($ust + 457) -Tikla
+          if ((Ayar).notify -ne $false) { throw 'bildirim anahtarı kapatmadı' }
+          Fare ($orta - 19) ($ust + 125) -Tikla; Resim 'siyah'
+          if ((Ayar).background -ne 'black') { throw 'zemin değişmedi' }
+          Fare ($orta - 117) ($ust + 125) -Tikla
+          if ((Ayar).background -ne 'glass') { throw 'zemin cama dönmedi' }
           Fare ($orta - 105) ($ust + 29) -Tikla
+          # Halkaya tıklayınca yeni değer okunur
+          $json = [IO.File]::ReadAllText("$PWD\limit.json"); [IO.File]::WriteAllText("$PWD\limit.json", $json.Replace('"used":73', '"used":8'))
+          Fare ($orta + 70) ($ust + 35) -Tikla; Resim 'yenilendi'; [IO.File]::WriteAllText("$PWD\limit.json", $json)
           Fare ($orta - 62) ($ust + 13) -Tikla; Resim 'carpi'
           if (@((Ayar).hidden) -notcontains 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }
           # Eski görünüm: panelden seçilir, kart küçülür ve büyür
-          Fare ($orta - 114) ($ust + 35) -Tikla; Fare ($orta - 47) ($ust + 84) -Tikla; Resim 'eskiayar'
+          Fare ($orta - 114) ($ust + 35) -Tikla; Fare ($orta - 117) ($ust + 91) -Tikla; Resim 'eskiayar'
           if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
           Fare 600 550; Start-Sleep 5; Resim 'eskikucuk'
           Fare 60 ($ust + 38); Resim 'eskibuyuk'
