@@ -165,7 +165,7 @@ jobs:
           $m3 = Yer 'Müzik'; $d3 = Yer 'Pinkie'
           if ([Math]::Abs($m3.Left - $m2.Left - 30) -gt 1 -or [Math]::Abs($d3.Left - $d.Left - 30) -gt 1 -or [Math]::Abs($d3.Top - $d.Top - 40) -gt 1) { throw "birlikte taşınmadı: $m3, $d3" }
           # Ctrl ile ayrılır
-          [Win.Api]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); Cek ($m3.Left + 150) ($m3.Top + 6) -60 0; [Win.Api]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+          [Win.Api]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); Cek ($m3.Left + 150) ($m3.Top + 6) (-60) 0; [Win.Api]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
           $m4 = Yer 'Müzik'; $d4 = Yer 'Pinkie'
           if ([Math]::Abs($m4.Left - $m3.Left + 60) -gt 1 -or $d4 -ne $d3) { throw "ayrılmadı: $m4, $d4" }
           $kayit = Get-Content "$veri\muzik.txt"; if ([Math]::Abs([double]$kayit[0] - $m4.Left) -gt 1) { throw "yer yazılmadı: $kayit" }
