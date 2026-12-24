@@ -16,7 +16,7 @@ $rows = ConvertFrom-ClaudeUsage "You are currently using your subscription`r`n`r
 Assert-Equal (($rows | ForEach-Object { "$($_.window)/$($_.model)/$($_.used)/$([bool]$_.reset)" }) -join ' ') '5h//34.5/True weekly//9/True weekly/Sonnet/0/False'
 # Widgy.exe'nin gördüğü: "model" boşken genel limit sayılmalı (PowerShell 5.1 onu {} yazar).
 $json = [pscustomobject]@{ claude = [pscustomobject]@{ plan = 'Claude Pro'; limits = @($rows) } } | ConvertTo-Json -Depth 6 -Compress
-Write-Host "JSON: $json"
+
 $seen = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$PSScriptRoot\..\Widgy.exe")).GetType('LimitWidget')::Coz([Text.Encoding]::UTF8.GetBytes($json)).Claude
 Assert-Equal $seen.Asil.Dolu 34.5
 Assert-Equal $seen.Genel('weekly').Dolu 9
