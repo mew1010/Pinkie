@@ -93,7 +93,12 @@ public static class Miknatis
         kaynak.AddHook(kanca);
         try { p.DragMove(); }
         finally { kaynak.RemoveHook(kanca); }
-        if (p.Left == baslar[0].X && p.Top == baslar[0].Y) return;
+        if (p.Left == baslar[0].X && p.Top == baslar[0].Y)
+        {
+            // Esc: Windows yalnız sürükleneni geri koyar.
+            for (int i = 1; i < grup.Count; i++) { grup[i].Left = baslar[i].X; grup[i].Top = baslar[i].Y; }
+            return;
+        }
         foreach (var x in grup) ((IMiknatisli)x).Tasindi();
     }
 }
