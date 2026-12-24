@@ -34,7 +34,8 @@ public partial class Uygulama
         {
             return widgetlar ?? (widgetlar = new List<Widget> {
                 new Widget { Kod = "pinkie", Ad = "Pinkie", Aciklama = "Spiralli not defteri", Resim = SecimPenceresi.DefterResmi, Acik = () => PinkieAcik, Ac = PinkieAc, Kapat = PinkieKapat },
-                new Widget { Kod = "limitler", Ad = "Limitler", Aciklama = "Claude, Gemini ve ChatGPT limitlerin", Resim = SecimPenceresi.LimitResmi, Acik = () => limit != null, Ac = LimitAc, Kapat = LimitKapat }
+                new Widget { Kod = "limitler", Ad = "Limitler", Aciklama = "Claude, Gemini ve ChatGPT limitlerin", Resim = SecimPenceresi.LimitResmi, Acik = () => limit != null, Ac = LimitAc, Kapat = LimitKapat },
+                new Widget { Kod = "muzik", Ad = "Müzik", Aciklama = "Çalan parça ve düğmeleri", Resim = SecimPenceresi.MuzikResmi, Acik = () => muzik != null, Ac = MuzikAc, Kapat = MuzikKapat }
             });
         }
     }
@@ -156,16 +157,21 @@ public partial class Uygulama
         limit.Closed += (s, e) =>
         {
             if (s != limit || limit.Istenerek || Kapaniyor) return;
-            // Explorer yeniden başladı: masaüstü gelince yeniden aç.
-            var bekle = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            bekle.Tick += (x, y) =>
-            {
-                if (s != limit || Kapaniyor) bekle.Stop();
-                else if (LimitWidget.Masaustu() != IntPtr.Zero) { bekle.Stop(); LimitAc(); }
-            };
-            bekle.Start();
+            MasaustuGelince(() => s != limit, LimitAc);
         };
         limit.Show();
+    }
+
+    // Explorer yeniden başladı: masaüstüyle birlikte kapanan widget, masaüstü gelince yeniden açılır.
+    void MasaustuGelince(Func<bool> vazgec, Action ac)
+    {
+        var bekle = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        bekle.Tick += (x, y) =>
+        {
+            if (vazgec() || Kapaniyor) bekle.Stop();
+            else if (LimitWidget.Masaustu() != IntPtr.Zero) { bekle.Stop(); ac(); }
+        };
+        bekle.Start();
     }
 
     void LimitKapat()
@@ -174,12 +180,30 @@ public partial class Uygulama
         limit = null;
         if (l != null) l.Kapat();
     }
+
+    // ---- Müzik (Muzik.cs) ----
+
+    MuzikWidget muzik;
+
+    void MuzikAc()
+    {
+        muzik = new MuzikWidget(Path.Combine(VeriKlasoru, "muzik.txt"));
+        muzik.Closed += (s, e) => { if (s == muzik && !Kapaniyor) MasaustuGelince(() => s != muzik, MuzikAc); };
+        muzik.Show();
+    }
+
+    void MuzikKapat()
+    {
+        var m = muzik;
+        muzik = null;
+        if (m != null) m.Close();
+    }
 }
 
 // Kartlar: tıklanan widget masaüstüne gelir, yeniden tıklanınca gider.
 public class SecimPenceresi : Window
 {
-    const double En = 520;
+    const double En = 770;
     readonly Uygulama app;
     readonly List<ToggleButton> kartlar = new List<ToggleButton>();
     readonly CheckBox baslangic;
@@ -277,7 +301,7 @@ public class SecimPenceresi : Window
   </StackPanel.Resources>
   <TextBlock Text='Masaüstünde ne olsun?' FontSize='22' FontWeight='SemiBold' Margin='24,20,24,2'/>
   <TextBlock Text='Tıkla, hemen gelsin. Birden fazla seçebilirsin.' FontSize='13.5' Opacity='0.7' Margin='24,0,24,8'/>
-  <UniformGrid x:Name='kartlar' Columns='2' Margin='14,0'/>
+  <UniformGrid x:Name='kartlar' Columns='3' Margin='14,0'/>
   <CheckBox x:Name='baslangic' Content='Windows ile başlat' Margin='24,10,24,8' FontSize='13' HorizontalAlignment='Left' VerticalContentAlignment='Center'/>
   <DockPanel Margin='24,4,24,18'>
     <Button x:Name='guncelle' DockPanel.Dock='Right' Cursor='Hand' FontSize='12.5' Foreground='White'>
@@ -301,6 +325,18 @@ public class SecimPenceresi : Window
   <Path Data='M50,32H146' Stroke='#D6283E' StrokeThickness='2'/>
   <Path Data='M60,48H134 M60,62H126 M60,76H134 M60,90H108' Stroke='#8A86B8' StrokeThickness='3' StrokeStartLineCap='Round' StrokeEndLineCap='Round'/>
   <Path Data='M62,20V8A3.5,3.5 0 0 1 69,8V20 M79,20V8A3.5,3.5 0 0 1 86,8V20 M96,20V8A3.5,3.5 0 0 1 103,8V20 M113,20V8A3.5,3.5 0 0 1 120,8V20 M130,20V8A3.5,3.5 0 0 1 137,8V20' Stroke='#2B2A30' StrokeThickness='3'/>
+</Canvas>";
+
+    public const string MuzikResmi = @"
+<Canvas Width='200' Height='120'>
+  <Border Canvas.Left='12' Canvas.Top='26' Width='176' Height='68' CornerRadius='14' Background='#3B2A4A'/>
+  <Border Canvas.Left='22' Canvas.Top='36' Width='48' Height='48' CornerRadius='7' Background='#E8739A'/>
+  <Path Data='M42,68V50L56,47V65' Stroke='White' StrokeThickness='3' StrokeLineJoin='Round'/>
+  <Ellipse Canvas.Left='34' Canvas.Top='64' Width='10' Height='8' Fill='White'/>
+  <Ellipse Canvas.Left='48' Canvas.Top='61' Width='10' Height='8' Fill='White'/>
+  <Border Canvas.Left='82' Canvas.Top='39' Width='78' Height='7' CornerRadius='3.5' Background='White'/>
+  <Border Canvas.Left='82' Canvas.Top='51' Width='50' Height='5' CornerRadius='2.5' Background='#A99BB5'/>
+  <Path Data='M93,66V80L83,73Z M112,65V81L125,73Z M144,66V80L154,73Z' Fill='White'/>
 </Canvas>";
 
     public const string LimitResmi = @"

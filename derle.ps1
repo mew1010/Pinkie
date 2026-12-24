@@ -5,11 +5,14 @@ $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 # A running exe cannot be overwritten, but it can be renamed.
+$winmd = "$env:WINDIR\System32\WinMetadata"   # Müzik: Windows'un medya denetimi
 $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
 if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
 & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /resource:surum.json /out:Widgy.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Guncelle.cs
+    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll `
+    /r:$winmd\Windows.Foundation.winmd /r:$winmd\Windows.Media.winmd /r:$winmd\Windows.Storage.winmd `
+    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Muzik.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'

@@ -28,8 +28,8 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.6.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.6.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.0.0")]
 [assembly: System.Reflection.AssemblyInformationalVersion("0.6.1")]
 
 [DataContract]
@@ -2749,6 +2749,7 @@ public partial class Uygulama : Application{
             MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         Kapaniyor = true;
         LimitKapat();
+        MuzikKapat();
         tepsi.Dispose();
         Shutdown();
     }

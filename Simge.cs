@@ -20,6 +20,11 @@ public static class Simge
     public static UIElement Egik() { return Kur(18, Cizgi("M10.4,5H17.4 M6.6,19H13.6 M14,5L10,19", Kalin)); }
     public static UIElement Alti() { return Kur(18, Cizgi("M7,3.8V10A5,5 0 0 0 17,10V3.8 M5.6,20H18.4", Kalin)); }
 
+    public static UIElement Cal() { return Kur(18, Dolu("M7.6,5V19L19,12Z", 2)); }
+    public static UIElement Duraklat() { return Kur(18, Cizgi("M8,5.6V18.4 M16,5.6V18.4", 4.4)); }
+    public static UIElement Onceki() { return Kur(18, Dolu("M18.4,6V18L9.4,12Z", 2), Cizgi("M5.4,6V18", Kalin)); }
+    public static UIElement Sonraki() { return Kur(18, Dolu("M5.6,6V18L14.6,12Z", 2), Cizgi("M18.6,6V18", Kalin)); }
+
     public static UIElement Aktar(double boy) { return Kur(boy, Cizgi("M12,14.6V3.8 M7.6,8L12,3.6L16.4,8 M4.6,13.6V18A2.2,2.2 0 0 0 6.8,20.2H17.2A2.2,2.2 0 0 0 19.4,18V13.6", Kalin)); }
 
     public static UIElement Fosfor()
