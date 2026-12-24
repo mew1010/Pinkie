@@ -4,7 +4,7 @@
 # main'de Widgy-Setup.exe "installer" sürümüne yüklenir (README'deki releases/latest/download bağlantısı).
 on:
   push:
-    paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'LimitWidget/**', 'widgy.ico', 'surum.json', '.github/workflows/kurulum.yml' ]
+    paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'test/**', 'LimitWidget/**', 'widgy.ico', 'surum.json', '.github/workflows/kurulum.yml' ]
   workflow_dispatch:
 
 concurrency:
@@ -45,6 +45,54 @@ jobs:
         run: |
           .\derle.ps1
           .\LimitWidget\test.ps1
+
+      - name: Müzik
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
+          $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          $winmd = Get-ChildItem "$env:WINDIR\System32\WinMetadata\*.winmd" | ForEach-Object { "/r:$($_.FullName)" }
+          & "$net\csc.exe" /nologo /codepage:65001 /out:Calar.exe $winmd /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll test\Calar.cs
+          if ($LASTEXITCODE) { throw 'Calar derlenemedi' }
+          $bmp = New-Object Drawing.Bitmap 300, 300; $g = [Drawing.Graphics]::FromImage($bmp)
+          $g.Clear([Drawing.Color]::Coral); $g.FillEllipse([Drawing.Brushes]::MidnightBlue, 60, 60, 180, 180); $bmp.Save("$PWD\kapak.png")
+          function Resim($ad) {
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $r = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($r).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $r.Save("$PWD\$ad.png")
+          }
+          $ae = [Windows.Automation.AutomationElement]
+          function Kart { $h = [Win.Api]::FindWindow([NullString]::Value, 'Müzik'); if ($h -ne [IntPtr]::Zero) { $ae::FromHandle($h) } }
+          function Bul($ad) { $k = Kart; if ($k) { $k.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) } }
+          function Bekle($ne, $kosul) { foreach ($i in 1..40) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'muzik-hata'; throw "olmadı: $ne" }
+          function Bas($ad) { (Bul $ad).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          $veri = "$PWD\muzik-veri"; New-Item -ItemType Directory $veri | Out-Null; Set-Content "$veri\secim.txt" 'muzik'
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
+          Bekle 'boş kart' { Bul 'Çalan bir şey yok' }
+          if ((Bul 'Çal').Current.IsEnabled) { throw 'oynatıcı yokken düğme açık' }
+          Start-Sleep 1; Resim 'muzik-bos'
+          $c = Start-Process .\Calar.exe -ArgumentList "`"$PWD\kapak.png`"" -PassThru -WindowStyle Hidden
+          Bekle 'parça gelsin' { Bul 'Deneme parçası 1' }
+          Bekle 'çalıyor görünsün' { Bul 'Duraklat' }
+          if ((Bul 'Önceki').Current.IsEnabled) { throw 'desteklenmeyen düğme açık' }
+          Start-Sleep 1; Resim 'muzik'
+          Bas 'Sonraki'; Bekle 'sonraki parça' { Bul 'Deneme parçası 2' }
+          Bas 'Duraklat'; Bekle 'duraklasın' { Bul 'Çal' }
+          Bas 'Çal'; Bekle 'sürsün' { Bul 'Duraklat' }
+          # Sürüklenen yer yazılır, yeniden açılınca orada durur
+          $y = (Kart).Current.BoundingRectangle
+          [void][Win.Api]::SetCursorPos($y.Left + 20, $y.Top + 5); [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+          foreach ($i in 1..5) { [void][Win.Api]::SetCursorPos($y.Left + 20 + 40 * $i, $y.Top + 5 - 30 * $i); Start-Sleep -Milliseconds 100 }
+          [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Bekle 'yer yazılsın' { Test-Path "$veri\muzik.txt" }
+          $y2 = (Kart).Current.BoundingRectangle
+          if ([Math]::Abs($y2.Left - $y.Left - 200) -gt 5) { throw "sürüklenmedi: $y -> $y2" }
+          $c | Stop-Process -Force; Bekle 'oynatıcı kapanınca boşalsın' { Bul 'Çalan bir şey yok' }
+          $w | Stop-Process -Force; Start-Sleep 1
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
+          Bekle 'yeniden açılsın' { Bul 'Çalan bir şey yok' }; Start-Sleep 1
+          if ((Kart).Current.BoundingRectangle -ne $y2) { throw "yeri unuttu: $((Kart).Current.BoundingRectangle)" }
+          $w | Stop-Process -Force; Start-Sleep 1
 
       - name: Kur, seç, güncelle, kaldır
         run: |
@@ -156,6 +204,10 @@ jobs:
           if ((Ayar).above -ne $false) { throw 'hep üstte kapanmadı' }
           Fare ($orta + 8) ($ust + 125) -Tikla; Resim 'siyah'
           if ((Ayar).background -ne 'black') { throw 'zemin değişmedi' }
+          # Ayarların en altındaki güncelleme satırı
+          function LimitDugme($ad) { Bul ($ae::FromHandle([Win.Api]::FindWindow([NullString]::Value, 'Limitler'))) 'Descendants' $ad }
+          $d = LimitDugme 'Güncelleme ara'; if ($d) { $d.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          Bekle 'ayarlarda güncelleme bulunsun' { LimitDugme 'Güncelle' }; Resim 'ayarguncelle'
           Fare ($orta - 92) ($ust + 125) -Tikla
           if ((Ayar).background -ne 'glass') { throw 'zemin cama dönmedi' }
           Fare ($orta - 105) ($ust + 29) -Tikla

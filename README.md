@@ -6,19 +6,20 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 |---|---|
 | **Pinkie** | Spiralli not defteri |
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
+| **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 
-Sürüm: 0.6.1
+Sürüm: 0.7.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye sağ tıklayıp **Widget seç…** ile açılır.
 
 ## Kurulum
 
-64 bit Windows 10/11 ve internet bağlantısı yeter. Yönetici yetkisi gerekmez.
+64 bit Windows 10 (1809 ve sonrası) ya da 11 ve internet bağlantısı yeter. Yönetici yetkisi gerekmez.
 
 1. [Widgy-Setup.exe](https://github.com/mew1010/Widgy/releases/latest/download/Widgy-Setup.exe) dosyasını indirip açın.
 2. **Kur**'a basın. Windows uyarı verirse **Ek bilgi › Yine de çalıştır**'ı seçin.
 
-Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ve masaüstüne simgesini koyar, Windows ile başlatır (seçim penceresinden kapatılır). Widgy açıkken saatte bir yeni sürüme bakar, varsa bir kez haber verir; bildirime, seçim penceresindeki **Güncelle**'ye ya da saatin yanındaki simgenin menüsündeki **Güncelle**'ye tıklayınca kendini yeniler ve açılır. Kurucuyu yeniden çalıştırmak da günceller. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
+Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ve masaüstüne simgesini koyar, Windows ile başlatır (seçim penceresinden kapatılır). Widgy açıkken saatte bir yeni sürüme bakar, varsa bir kez haber verir; bildirime, seçim penceresindeki ya da Limitler'in ayarlarındaki **Güncelle**'ye ya da saatin yanındaki simgenin menüsündeki **Güncelle**'ye tıklayınca kendini yeniler ve açılır. Kurucuyu yeniden çalıştırmak da günceller. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
 
 Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, yerlerine Widgy geçer: notların, limit ayarların ve geçmişin kalır, kurulu olanlar seçili gelir.
 
@@ -60,6 +61,12 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut satırı aracı (Claude Code, Antigravity CLI ya da Codex CLI) yoksa kendi sitesinden kurulur, sonra tarayıcıda giriş açılır. ChatGPT bölümü Codex limitini gösterir, sohbetteki mesaj limitini değil.
 
 Şifre ve token widget'tan geçmez; limitleri resmi araçlar okur. Ayarlar (`widget.json`) ve son 7 günün yüzdeleri (`gecmis.jsonl`) yalnızca kurulum klasöründeki `LimitWidget` içinde durur; Widgy kaldırılınca silinir.
+
+## Müzik
+
+- Çalan parçanın kapağını, adını ve sanatçısını gösterir; önceki, çal/duraklat ve sonraki düğmeleri vardır. Zemin rengini kapaktan alır.
+- Spotify, tarayıcı ve Windows'un medya denetimine bildiren öteki oynatıcılarla çalışır. Hesap bağlamak gerekmez, internete çıkmaz.
+- Masaüstünde durur; sürüklediğin yeri hatırlar. Oynatıcının desteklemediği düğme soluk kalır.
 
 ## Derleme
 

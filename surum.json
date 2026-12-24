@@ -1,6 +1,8 @@
 {
-  "surum": "0.6.1",
+  "surum": "0.7.0",
   "yenilikler": [
+    "Yeni widget: Müzik. Çalan parçanın kapağı, adı ve düğmeleri masaüstünde",
+    "Limitler: ayarların en altından güncelleme aranıp kurulabiliyor",
     "Limitler: sıfırlanmaya 20 dakikadan az kalınca süre küçük görünümde de yazıyor",
     "Limitler: yenileme aralığı kaymıyor; okuma aksarsa yüzdenin ne kadar eski olduğu yazıyor",
     "Limitler: fare üstündeyken bilgi kutusu öteki pencerelerin arkasında kalmıyor",
