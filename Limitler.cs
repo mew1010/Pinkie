@@ -192,7 +192,7 @@ public class LimitWidget : Window
     };
 
     // Ölçüler ölçeksizdir; pencere en geniş hal kadardır, boş yeri saydamdır ve tıklamayı geçirir.
-    const double En = 360, Boy = 640, Cubuk = 66, Hucre = 82, Ucan = 268, UcanBoy = 90, Panel = 326, PanelEnCok = 520, Pay = 10, DisliYeri = 50;
+    const double En = 360, Boy = 640, Cubuk = 66, Hucre = 82, Ucan = 268, UcanBoy = 90, Panel = 326, PanelEnCok = 560, Pay = 10, DisliYeri = 50;
     enum Durum { Kapali, Cubuk, Panel }
 
     readonly Action widgetSec;
@@ -455,6 +455,8 @@ public class LimitWidget : Window
         if (no >= 0)
         {
             double kUst = Math.Max(ust, Math.Min(ust + Pay + no * Hucre + Hucre / 2 - UcanBoy / 2, ust + boy - UcanBoy));
+            // İlk ve son halkanın kutusu çubuğun ucuyla birleşsin, arada basamak kalmasın.
+            if (kUst - ust < Govde.Kose) kUst = ust; else if (ust + boy - kUst - UcanBoy < Govde.Kose) kUst = ust + boy - UcanBoy;
             // Kapalıyken kendi halkasından uzasın, eski yerinden kaymasın.
             if (bEn.Deger < Cubuk + 8) { bUst.Atla(kUst); bAlt.Atla(kUst + UcanBoy); if (bEn.Deger < Cubuk) bEn.Atla(Math.Min(aEn.Deger, Cubuk)); }
             bUst.Hedef = kUst;
