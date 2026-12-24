@@ -12,7 +12,7 @@ if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
     /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll `
     /r:$winmd\Windows.Foundation.winmd /r:$winmd\Windows.Media.winmd /r:$winmd\Windows.Storage.winmd `
-    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Muzik.cs Guncelle.cs
+    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Muzik.cs SesDuzeyi.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'
@@ -177,6 +177,9 @@ try {
     if ($got -ne '70,0,90,-1,90') { throw "Limit alerts failed: $got" }
     $v = $lw::Coz([Text.Encoding]::UTF8.GetBytes('{"at":"2026-12-24T10:00:00+03:00","claude":{"plan":"Claude Max","limits":[{"window":"weekly","model":null,"used":9,"reset":null,"today":1.5,"days":[null,2,0,null,1,3,1.5]},{"window":"5h","model":null,"used":34.5,"reset":"2026-12-24T12:00:00+03:00","today":null}]},"gemini":{"login":true,"missing":true},"chatgpt":null}'))
     if ($v.Claude.Asil.Dolu -ne 34.5 -or -not $v.Claude.Asil.Biter -or $v.Claude.Genel('weekly').Gunler.Count -ne 7 -or -not $v.Gemini.Eklenmemis -or $v.ChatGPT) { throw 'Limit data failed' }
+    # Music: the player's name in Windows matches its process in the volume mixer.
+    $sd = $asm.GetType('SesDuzeyi')
+    foreach ($t in @('Spotify.exe', 'Spotify', $true), @('SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', 'Spotify', $true), @('MSEdge', 'msedge', $true), @('Spotify.exe', 'chrome', $false), @($null, 'chrome', $false)) { if ($sd::AyniProgram($t[0], $t[1]) -ne $t[2]) { throw "Volume match failed: $t" } }
     # Updater: numeric version order; the version file matches the exe, or installed copies would update forever.
     $sb = $asm.GetType('SurumBilgisi')
     if (-not $sb::Yeni('0.10.0', '0.9.1') -or $sb::Yeni('0.5.0', '0.5.0') -or $sb::Yeni('0.4.9', '0.5.0') -or $sb::Yeni('x', '0.5.0')) { throw 'Version order failed' }

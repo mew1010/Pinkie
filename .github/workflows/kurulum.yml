@@ -80,6 +80,12 @@ jobs:
           Bas 'Sonraki'; Bekle 'sonraki parça' { Bul 'Deneme parçası 2' }
           Bas 'Duraklat'; Bekle 'duraklasın' { Bul 'Çal' }
           Bas 'Çal'; Bekle 'sürsün' { Bul 'Duraklat' }
+          Bas 'Sırayla çalıyor'; Bekle 'karışık' { Bul 'Karışık çalıyor' }
+          Bas 'Tekrar: kapalı'; Bekle 'liste tekrarı' { Bul 'Tekrar: liste' }
+          Bas 'Tekrar: liste'; Bekle 'parça tekrarı' { Bul 'Tekrar: bu parça' }
+          Start-Sleep 1; Resim 'muzik-dolu'
+          Bas 'Ayarlar'; Start-Sleep 1; Resim 'muzik-ayar'; [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+          Write-Host "Ses aygıtı: $((Bul 'Ses').Current.IsEnabled)"
           # Sürüklenen yer yazılır, yeniden açılınca orada durur
           $y = (Kart).Current.BoundingRectangle
           [void][Win.Api]::SetCursorPos($y.Left + 20, $y.Top + 5); [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
@@ -93,6 +99,12 @@ jobs:
           Bekle 'yeniden açılsın' { Bul 'Çalan bir şey yok' }; Start-Sleep 1
           if ((Kart).Current.BoundingRectangle -ne $y2) { throw "yeri unuttu: $((Kart).Current.BoundingRectangle)" }
           $w | Stop-Process -Force; Start-Sleep 1
+          # Boyut ve zemin ayarı açılışta uygulanır
+          Set-Content "$veri\muzik.txt" '100', '100', '2', '1', '1'
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
+          Bekle 'büyük kart' { Bul 'Çalan bir şey yok' }; Start-Sleep 1; Resim 'muzik-buyuk'
+          if ([Math]::Abs((Kart).Current.BoundingRectangle.Width - 425) -gt 2) { throw "boyut uygulanmadı: $((Kart).Current.BoundingRectangle)" }
+          $w | Stop-Process -Force; Start-Sleep 1
 
       - name: Defterler son halini hatırlar
         run: |
@@ -103,16 +115,16 @@ jobs:
           function Bekle($ne, $kosul) { foreach ($i in 1..40) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; throw "olmadı: $ne" }
           $veri = "$PWD\defter-veri"; New-Item -ItemType Directory $veri | Out-Null; Set-Content "$veri\secim.txt" 'pinkie'
           [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":300,"Y":60,"En":444,"Boy":500},{"Metin":"iki","X":100,"Y":60,"En":444,"Boy":500,"Kapali":true}]')
-          function Ac { Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru }
+          function DefterAc { Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru }
           function Kayitli { (Get-Content "$veri\notlar.json" -Raw | ConvertFrom-Json).Kapali -join ',' }
-          $w = Ac; Bekle 'açık defter' { Pencereler 'Pinkie' }; Start-Sleep 3
+          $w = DefterAc; Bekle 'açık defter' { Pencereler 'Pinkie' }; Start-Sleep 3
           $p = Pencereler 'Pinkie'
           if ($p.Count -ne 1) { throw "kapalı defter açıldı: $($p.Count)" }
           $y = $p[0].Current.BoundingRectangle
           if ([Math]::Abs($y.Left - 300) -gt 2 -or [Math]::Abs($y.Top - 60) -gt 2) { throw "defter yerinde değil: $y" }
           $p[0].GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
           Bekle 'kapandığı yazılsın' { (Kayitli) -eq 'True,True' }
-          $w | Stop-Process -Force; Start-Sleep 1; $w = Ac; Start-Sleep 5
+          $w | Stop-Process -Force; Start-Sleep 1; $w = DefterAc; Start-Sleep 5
           if ($w.HasExited -or (Pencereler 'Pinkie')) { throw 'kapatılan defter açılışta geri geldi' }
           # Yeniden başlatmak (tepsi simgesiyle aynı yol) yalnız seçim penceresini açar
           Start-Process .\Widgy.exe; Bekle 'seçim penceresi' { Pencereler 'Widgy' }; Start-Sleep 2
@@ -351,6 +363,17 @@ jobs:
           if (-not (Test-Path "$dir\LimitWidget\gecmis.jsonl")) { throw 'limit geçmişi taşınmadı' }
           Kaldir
           Write-Host 'Kur, seç, güncelle, geç, kaldır: tamam'
+
+      - name: GECICI goruntu
+        if: always()
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($ad in 'muzik', 'muzik-dolu', 'muzik-ayar', 'muzik-buyuk') {
+            if (-not (Test-Path "$ad.png")) { continue }
+            $b = [Drawing.Bitmap]::new("$PWD\$ad.png"); $r = if ($ad -eq 'muzik-buyuk') { [Drawing.Rectangle]::new(60, 60, 500, 260) } else { [Drawing.Rectangle]::new(0, $b.Height - 400, 620, 400) }
+            $k = $b.Clone($r, 'Format24bppRgb'); $m = [IO.MemoryStream]::new(); $k.Save($m, [Drawing.Imaging.ImageFormat]::Png)
+            $t = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $t.Length; $i += 4000) { Write-Host "IMG:${ad}:$($t.Substring($i, [Math]::Min(4000, $t.Length - $i)))" }
+          }
 
       - uses: actions/upload-artifact@v4
         if: always()

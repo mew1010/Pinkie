@@ -183,7 +183,7 @@ public partial class Uygulama
 
     void MuzikAc()
     {
-        muzik = new MuzikWidget(Path.Combine(VeriKlasoru, "muzik.txt"));
+        muzik = new MuzikWidget(this, Path.Combine(VeriKlasoru, "muzik.txt"));
         muzik.Closed += (s, e) => { if (s == muzik && !Kapaniyor) MasaustuGelince(() => s != muzik, MuzikAc); };
         muzik.Show();
     }

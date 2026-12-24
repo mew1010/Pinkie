@@ -35,6 +35,10 @@ class Calar
             if (e.Button == SystemMediaTransportControlsButton.Pause) d.PlaybackStatus = MediaPlaybackStatus.Paused;
             if (e.Button == SystemMediaTransportControlsButton.Play) d.PlaybackStatus = MediaPlaybackStatus.Playing;
         };
+        d.ShuffleEnabled = false;
+        d.AutoRepeatMode = MediaPlaybackAutoRepeatMode.None;
+        d.ShuffleEnabledChangeRequested += (s, e) => d.ShuffleEnabled = e.RequestedShuffleEnabled;
+        d.AutoRepeatModeChangeRequested += (s, e) => d.AutoRepeatMode = e.RequestedAutoRepeatMode;
         d.PlaybackStatus = MediaPlaybackStatus.Playing;
         yaz();
         Thread.Sleep(-1);
