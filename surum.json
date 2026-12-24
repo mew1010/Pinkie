@@ -1,6 +1,7 @@
 {
   "surum": "0.6.1",
   "yenilikler": [
+    "Limitler: sıfırlanmaya 20 dakikadan az kalınca süre küçük görünümde de yazıyor",
     "Limitler: yenileme aralığı kaymıyor; okuma aksarsa yüzdenin ne kadar eski olduğu yazıyor",
     "Limitler: fare üstündeyken bilgi kutusu öteki pencerelerin arkasında kalmıyor",
     "Limitler: cam zemin, duvar kâğıdının bulanık halini gösteriyor",

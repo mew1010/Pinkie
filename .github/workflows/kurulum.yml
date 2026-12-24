@@ -91,6 +91,7 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $($ad -replace '-') $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
@@ -160,7 +161,7 @@ jobs:
           if ((Ayar).background -ne 'glass') { throw 'zemin cama dönmedi' }
           Fare ($orta - 105) ($ust + 29) -Tikla
           # Halkaya tıklayınca yeni değer okunur
-          $json = [IO.File]::ReadAllText("$PWD\limit.json"); [IO.File]::WriteAllText("$PWD\limit.json", $json.Replace('"used":73', '"used":8'))
+          $json = [IO.File]::ReadAllText("$PWD\limit.json"); [IO.File]::WriteAllText("$PWD\limit.json", $json.Replace('"used":73', '"used":8').Replace('"used":8,"reset":"' + $bes, '"used":8,"reset":"' + (Get-Date).AddMinutes(18).ToString('o')))
           Fare ($orta + 91) ($ust + 35) -Tikla; Resim 'yenilendi'; [IO.File]::WriteAllText("$PWD\limit.json", $json)
           Fare ($orta - 62) ($ust + 13) -Tikla; Resim 'carpi'
           if (@((Ayar).hidden) -notcontains 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }

@@ -171,9 +171,11 @@ public partial class LimitWidget
             var t = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
             var limitler = Pencereler.Select(w => h == null ? null : h.Genel(w.Kod)).Where(l => l != null).ToList();
             if (limitler.Count == 0) t.Inlines.Add(new Run("%?") { FontSize = 15, FontWeight = FontWeights.Bold, Foreground = soluk });
-            for (int i = 0; i < limitler.Count; i++)
+            string az = AzKaldi(h);
+            for (int i = 0; i < (az == null ? limitler.Count : 1); i++)
                 t.Inlines.Add(i == 0 ? new Run("%" + Tam(limitler[0].Dolu)) { FontSize = 15, FontWeight = FontWeights.Bold, Foreground = Uyari(limitler[0].Dolu, beyaz) }
                     : new Run(" %" + Tam(limitler[i].Dolu)) { FontSize = 13, Foreground = Uyari(limitler[i].Dolu, soluk) });
+            if (az != null) t.Inlines.Add(new Run(" " + az) { FontSize = 13, Foreground = yesil });
             p.Children.Add(t);
         }
         if (p.Children.Count == 0) p.Children.Add(Yazi("＋ Hesap ekle", 15, beyaz, true));

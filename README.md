@@ -48,6 +48,7 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 
 - Ekranın kenarına yapışık bir çubuk olarak durur. Zemini duvar kâğıdının bulanık halidir (cam); Ayarlar › Zemin'den siyah ya da saydam yapılır.
 - Hesap başına iki halka: içte 5 saatlik, dışta ince gri haftalık limit. Halkanın üstüne gelince yüzdeler sıfırlanma saatleriyle açılır; açılan kutuya tıklayınca açık kalır, halkaya tıklayınca limitler yenilenir.
+- 5 saatlik limitin sıfırlanmasına 20 dakikadan az kalınca, küçük görünümde haftalık yüzdenin yerine kalan süre yazar.
 - Kullanmadığın hesabı halkasındaki çarpıyla gizle; Ayarlar › Hesaplar'dan geri gelir.
 - Alttaki dişli paneli açar: son 7 gün ve ayarlar.
 - Ayarlar › Görünüm › **Eski**: masaüstünde istediğin yerde duran, çubuklu kart. Fare yokken tek satıra küçülür.
