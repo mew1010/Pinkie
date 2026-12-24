@@ -381,7 +381,7 @@ public partial class LimitWidget : Window, IMiknatisli
     double HucreBasi { get { return (CubukBoyu - gosterilen.Count * HucreBoyu) / 2; } }
     Point Yer(double uzaklik, double boyunca) { return Yatay ? new Point(boyunca, uzaklik) : new Point(Sagda ? En - uzaklik : uzaklik, boyunca); }
     // Mıknatıs: çubuğa yapışılır ama çubuk ekranın kenarında kalır. Eski kart fareyle büyüyüp küçüldüğü için katılmaz.
-    public Rect Gorunen
+    public Rect Cerceve
     {
         get
         {

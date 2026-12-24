@@ -110,7 +110,7 @@ public class MuzikWidget : Window, IMiknatisli
 
     // ---- Yer ----
 
-    public Rect Gorunen { get { return new Rect(Left, Top, ActualWidth, ActualHeight); } }
+    public Rect Cerceve { get { return new Rect(Left, Top, ActualWidth, ActualHeight); } }
     public bool Tasinir { get { return true; } }
     public void Tasindi() { sol = Left; ust = Top; AyarYaz(); }
 

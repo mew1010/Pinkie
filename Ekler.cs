@@ -336,7 +336,7 @@ public partial class NotPenceresi
     readonly Border seritCizgisi = new Border { Background = kirmiziCarpi };
 
     // Yırtık kağıt defterine takılır, kenardaki şerit yerinde durur; ikisi de mıknatısa katılmaz.
-    public Rect Gorunen { get { return YirtikSayfa || not.Kenarda != 0 || Opacity < 1 ? Rect.Empty : KagitAlani(); } }
+    public Rect Cerceve { get { return YirtikSayfa || not.Kenarda != 0 || Opacity < 1 ? Rect.Empty : KagitAlani(); } }
     public bool Tasinir { get { return true; } }
     public void Tasindi() { } // Yerini LocationChanged yazar.
     Rect KagitAlani() { return new Rect(Left + Sol, Top + Spiral.Tasma, Math.Max(0, ActualWidth - Sol - Kenar), Math.Max(0, ActualHeight - Spiral.Tasma - Kenar)); }

@@ -12,7 +12,7 @@ using WF = System.Windows.Forms;
 // Bağ ayrıca kaydedilmez: bitişik duran bağlıdır, yerler zaten hatırlanır.
 public interface IMiknatisli
 {
-    Rect Gorunen { get; }   // gölge ve boş pay dışında kalan yer; yapışılamıyorsa Empty
+    Rect Cerceve { get; }   // gölge ve boş pay dışında kalan yer; yapışılamıyorsa Empty
     bool Tasinir { get; }   // bağlı olduğu widget'la birlikte gelir
     void Tasindi();
 }
@@ -56,7 +56,7 @@ public static class Miknatis
         return Math.Abs(d) <= Cekim ? d : 0;
     }
 
-    static Rect Yeri(Window p) { return ((IMiknatisli)p).Gorunen; }
+    static Rect Yeri(Window p) { return ((IMiknatisli)p).Cerceve; }
 
     // DragMove'un yerine geçer; fare bırakılınca döner.
     public static void Surukle(Window p)

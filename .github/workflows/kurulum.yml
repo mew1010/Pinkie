@@ -201,7 +201,10 @@ jobs:
             }
             else { $p = Start-Process .\Widgy-Setup.exe -ArgumentList '--auto' -PassThru }
             $null = $p.Handle
-            if (-not $p.WaitForExit(120000)) { $p | Stop-Process -Force; throw 'kurulum bitmedi' }
+            if (-not $p.WaitForExit(120000)) {
+              Get-Content "$env:LOCALAPPDATA\Widgy\setup.log" | Out-Host; Get-Process Widgy*, powershell -ErrorAction SilentlyContinue | Format-Table Id, StartTime, MainWindowTitle, Responding | Out-Host; Resim 'hata'
+              $p | Stop-Process -Force; throw 'kurulum bitmedi'
+            }
             Get-Content "$env:LOCALAPPDATA\Widgy\setup.log" | Out-Host
             if ($p.ExitCode) { throw "kurulum: $($p.ExitCode)" }
             foreach ($f in $exe, "$dir\install.ps1", "$dir\LimitWidget\yaz.ps1", $link, $key) { if (-not (Test-Path $f)) { throw "eksik: $f" } }
