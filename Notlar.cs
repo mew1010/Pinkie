@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.7.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.1.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.7.1")]
+[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.8.0")]
 
 [DataContract]
 public class Sayfa
@@ -709,7 +709,7 @@ public class Spiral : FrameworkElement
     }
 }
 
-public partial class NotPenceresi : Window
+public partial class NotPenceresi : Window, IMiknatisli
 {
     static readonly Color[] renkler = {
         Color.FromRgb(249, 234, 172), Color.FromRgb(209, 228, 210),

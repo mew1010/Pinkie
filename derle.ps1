@@ -12,7 +12,7 @@ if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
     /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll `
     /r:$winmd\Windows.Foundation.winmd /r:$winmd\Windows.Media.winmd /r:$winmd\Windows.Storage.winmd `
-    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Muzik.cs SesDuzeyi.cs Guncelle.cs
+    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Muzik.cs SesDuzeyi.cs Miknatis.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'
@@ -180,6 +180,14 @@ try {
     # Music: the player's name in Windows matches its process in the volume mixer.
     $sd = $asm.GetType('SesDuzeyi')
     foreach ($t in @('Spotify.exe', 'Spotify', $true), @('SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', 'Spotify', $true), @('MSEdge', 'msedge', $true), @('Spotify.exe', 'chrome', $false), @($null, 'chrome', $false)) { if ($sd::AyniProgram($t[0], $t[1]) -ne $t[2]) { throw "Volume match failed: $t" } }
+    # Magnet: snaps to a near edge and lines up the ends; far or overlapping widgets are left alone.
+    $mk = $asm.GetType('Miknatis')
+    $r = { param($x, $y, $w, $h) New-Object Windows.Rect $x, $y, $w, $h }
+    foreach ($t in @(@(292, 105), '8,-5'), @(@(292, 180), '8,0'), @(@(280, 100), '0,0'), @(@(605, 100), '-5,0'), @(@(450, 193), '0,7'), @(@(292, 300), '0,0')) {
+        $k = $mk::Kayma([Windows.Rect[]]@(& $r $t[0][0] $t[0][1] 100 100), [Windows.Rect[]]@(& $r 400 100 200 100))
+        if ("$($k.X),$($k.Y)" -ne $t[1]) { throw "Magnet failed: $($t[0]) gave $($k.X),$($k.Y)" }
+    }
+    if (-not $mk::Degiyor((& $r 300 150 100 100), (& $r 400 100 200 100)) -or $mk::Degiyor((& $r 296 100 100 100), (& $r 400 100 200 100)) -or $mk::Degiyor((& $r 300 250 100 100), (& $r 400 100 200 100))) { throw 'Magnet touch failed' }
     # Updater: numeric version order; the version file matches the exe, or installed copies would update forever.
     $sb = $asm.GetType('SurumBilgisi')
     if (-not $sb::Yeni('0.10.0', '0.9.1') -or $sb::Yeni('0.5.0', '0.5.0') -or $sb::Yeni('0.4.9', '0.5.0') -or $sb::Yeni('x', '0.5.0')) { throw 'Version order failed' }

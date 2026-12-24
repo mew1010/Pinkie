@@ -191,7 +191,7 @@ public class Govde : FrameworkElement
     }
 }
 
-public partial class LimitWidget : Window
+public partial class LimitWidget : Window, IMiknatisli
 {
     public class Aralik { public string Kod, Ad; public double Saat; }
     public static readonly string[] Hesaplar = { "Claude", "Gemini", "ChatGPT" };
@@ -380,6 +380,20 @@ public partial class LimitWidget : Window
     double HucreBoyu { get { return Yatay ? Cubuk : Hucre; } }
     double HucreBasi { get { return (CubukBoyu - gosterilen.Count * HucreBoyu) / 2; } }
     Point Yer(double uzaklik, double boyunca) { return Yatay ? new Point(boyunca, uzaklik) : new Point(Sagda ? En - uzaklik : uzaklik, boyunca); }
+    // Mıknatıs: çubuğa yapışılır ama çubuk ekranın kenarında kalır. Eski kart fareyle büyüyüp küçüldüğü için katılmaz.
+    public Rect Gorunen
+    {
+        get
+        {
+            if (Klasik || durum != Durum.Cubuk) return Rect.Empty;
+            double o = ayar.Olcek.Value;
+            var r = new Rect(Yer(0, aUst.Hedef), Yer(CubukDerin, aAlt.Hedef));
+            return new Rect(Left + r.X * o, Top + r.Y * o, r.Width * o, r.Height * o);
+        }
+    }
+    public bool Tasinir { get { return false; } }
+    public void Tasindi() { }
+
     // Kenardan uzaklığı bas ile son arasında duran, en genişliğindeki öğenin sol kenarı.
     double Sol(double uzaklik, double en) { return Sagda ? En - uzaklik - en : uzaklik; }
 

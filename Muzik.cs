@@ -20,7 +20,7 @@ using Calma = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPla
 
 // Müzik: çalan parçanın kapağı, adı ve düğmeleri. Bilgi Windows'un medya denetiminden gelir;
 // Spotify, tarayıcı ya da oraya bildiren başka bir oynatıcı olabilir. Hesap ve internet gerekmez.
-public class MuzikWidget : Window
+public class MuzikWidget : Window, IMiknatisli
 {
     static readonly double[] boylar = { 0.85, 1, 1.25 };
     static readonly Brush yesil = new SolidColorBrush(Color.FromRgb(30, 215, 96));
@@ -99,7 +99,7 @@ public class MuzikWidget : Window
         DurumYaz();
         GorunumYaz();
 
-        MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); sol = Left; ust = Top; AyarYaz(); } };
+        MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) Miknatis.Surukle(this); };
         ContentRendered += (s, e) => Yerlestir();
         SystemParameters.StaticPropertyChanged += EkranDegisti;
         saat.Tick += (s, e) => Saat();
@@ -109,6 +109,10 @@ public class MuzikWidget : Window
     }
 
     // ---- Yer ----
+
+    public Rect Gorunen { get { return new Rect(Left, Top, ActualWidth, ActualHeight); } }
+    public bool Tasinir { get { return true; } }
+    public void Tasindi() { sol = Left; ust = Top; AyarYaz(); }
 
     void EkranDegisti(object s, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == "WorkArea") Yerlestir(); }
 
@@ -361,9 +365,9 @@ public class MuzikWidget : Window
         tekrar.IsEnabled = t;
         // Açık olan yeşildir ve altında nokta vardır (Tag).
         karistir.Foreground = karisik ? yesil : Brushes.White;
-        karistir.Tag = karisik;
+        karistir.Tag = karisik ? "acik" : null;
         tekrar.Foreground = tekrarlama != Tekrar.None ? yesil : Brushes.White;
-        tekrar.Tag = tekrarlama != Tekrar.None;
+        tekrar.Tag = tekrarlama != Tekrar.None ? "acik" : null;
         tekrar.Content = Simge.Tekrar(tekrarlama == Tekrar.Track);
         Adlandir(karistir, karisik ? "Karışık çalıyor" : "Sırayla çalıyor");
         Adlandir(tekrar, tekrarlama == Tekrar.Track ? "Tekrar: bu parça" : tekrarlama == Tekrar.List ? "Tekrar: liste" : "Tekrar: kapalı");
@@ -404,7 +408,7 @@ public class MuzikWidget : Window
             <Ellipse x:Name='nokta' Width='4' Height='4' Fill='{TemplateBinding Foreground}' VerticalAlignment='Bottom' Visibility='Hidden'/>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property='Tag' Value='True'><Setter TargetName='nokta' Property='Visibility' Value='Visible'/></Trigger>
+            <Trigger Property='Tag' Value='acik'><Setter TargetName='nokta' Property='Visibility' Value='Visible'/></Trigger>
             <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='k' Property='Background' Value='#30A0A0A0'/></Trigger>
             <Trigger Property='IsPressed' Value='True'><Setter TargetName='k' Property='Background' Value='#60A0A0A0'/></Trigger>
             <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='k' Property='BorderBrush' Value='#80A0A0A0'/></Trigger>

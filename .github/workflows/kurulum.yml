@@ -140,6 +140,37 @@ jobs:
           Start-Sleep 2; if ($w.HasExited -or -not (Pencereler 'Pinkie')) { throw 'kapalı defterin hatırlatıcısı açılmadı' }
           $w | Stop-Process -Force; Start-Sleep 1
 
+      - name: Mıknatıs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);'
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          $veri = "$PWD\miknatis-veri"; New-Item -ItemType Directory $veri | Out-Null; Set-Content "$veri\secim.txt" 'pinkie', 'muzik'
+          [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":500,"Y":100,"En":444,"Boy":500}]')
+          Set-Content "$veri\muzik.txt" '40', '300', '1', '0', '0'
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru; Start-Sleep 6
+          function Yer($ad) { $h = [Win.Api]::FindWindow([NullString]::Value, $ad); if ($h -eq [IntPtr]::Zero) { throw "$ad yok" }; [Windows.Automation.AutomationElement]::FromHandle($h).Current.BoundingRectangle }
+          function Cek($x, $y, $dx, $dy) {
+            [void][Win.Api]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 200; [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+            foreach ($i in 1..10) { [void][Win.Api]::SetCursorPos($x + $dx * $i / 10, $y + $dy * $i / 10); Start-Sleep -Milliseconds 60 }
+            [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700
+          }
+          $m = Yer 'Müzik'; $d = Yer 'Pinkie'; Write-Host "başta: müzik $m, defter $d"
+          # Kağıt pencerenin solundan 32 içeride başlar (gölge ve ayraç payı); 7 piksel kala bırakılır
+          Cek ($m.Left + 150) ($m.Top + 6) ($d.Left + 32 - 7 - $m.Right) 0
+          $m2 = Yer 'Müzik'; if ([Math]::Abs($m2.Right - $d.Left - 32) -gt 1) { throw "yapışmadı: $m2, defter $d" }
+          # Müzik çekilince defter de gelir
+          Cek ($m2.Left + 150) ($m2.Top + 6) 30 40
+          $m3 = Yer 'Müzik'; $d3 = Yer 'Pinkie'
+          if ([Math]::Abs($m3.Left - $m2.Left - 30) -gt 1 -or [Math]::Abs($d3.Left - $d.Left - 30) -gt 1 -or [Math]::Abs($d3.Top - $d.Top - 40) -gt 1) { throw "birlikte taşınmadı: $m3, $d3" }
+          # Ctrl ile ayrılır
+          [Win.Api]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); Cek ($m3.Left + 150) ($m3.Top + 6) -60 0; [Win.Api]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+          $m4 = Yer 'Müzik'; $d4 = Yer 'Pinkie'
+          if ([Math]::Abs($m4.Left - $m3.Left + 60) -gt 1 -or $d4 -ne $d3) { throw "ayrılmadı: $m4, $d4" }
+          $kayit = Get-Content "$veri\muzik.txt"; if ([Math]::Abs([double]$kayit[0] - $m4.Left) -gt 1) { throw "yer yazılmadı: $kayit" }
+          $w | Stop-Process -Force; Start-Sleep 1
+
       - name: Kur, seç, güncelle, kaldır
         run: |
           $ErrorActionPreference = 'Stop'
@@ -368,17 +399,6 @@ jobs:
           if (-not (Test-Path "$dir\LimitWidget\gecmis.jsonl")) { throw 'limit geçmişi taşınmadı' }
           Kaldir
           Write-Host 'Kur, seç, güncelle, geç, kaldır: tamam'
-
-      - name: GECICI goruntu
-        if: always()
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          foreach ($ad in 'muzik', 'muzik-dolu', 'muzik-ayar', 'muzik-buyuk') {
-            if (-not (Test-Path "$ad.png")) { continue }
-            $b = [Drawing.Bitmap]::new("$PWD\$ad.png"); $r = if ($ad -eq 'muzik-buyuk') { [Drawing.Rectangle]::new(60, 60, 500, 260) } else { [Drawing.Rectangle]::new(0, $b.Height - 400, 620, 400) }
-            $k = $b.Clone($r, 'Format24bppRgb'); $m = [IO.MemoryStream]::new(); $k.Save($m, [Drawing.Imaging.ImageFormat]::Png)
-            $t = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $t.Length; $i += 4000) { Write-Host "IMG:${ad}:$($t.Substring($i, [Math]::Min(4000, $t.Length - $i)))" }
-          }
 
       - uses: actions/upload-artifact@v4
         if: always()

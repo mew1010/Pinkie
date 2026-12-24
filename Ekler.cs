@@ -335,6 +335,12 @@ public partial class NotPenceresi
     TextBlock seritYazisi;
     readonly Border seritCizgisi = new Border { Background = kirmiziCarpi };
 
+    // Yırtık kağıt defterine takılır, kenardaki şerit yerinde durur; ikisi de mıknatısa katılmaz.
+    public Rect Gorunen { get { return YirtikSayfa || not.Kenarda != 0 || Opacity < 1 ? Rect.Empty : KagitAlani(); } }
+    public bool Tasinir { get { return true; } }
+    public void Tasindi() { } // Yerini LocationChanged yazar.
+    Rect KagitAlani() { return new Rect(Left + Sol, Top + Spiral.Tasma, Math.Max(0, ActualWidth - Sol - Kenar), Math.Max(0, ActualHeight - Spiral.Tasma - Kenar)); }
+
     // Pencereyi fareyle taşır. Kenara yapıştıysa ya da defterine takılıyorsa true döner.
     bool Surukle()
     {
@@ -342,7 +348,7 @@ public partial class NotPenceresi
         var eski = ResizeMode;
         ResizeMode = ResizeMode.NoResize;
         double x = Left, y = Top;
-        try { DragMove(); }
+        try { Miknatis.Surukle(this); }
         finally { ResizeMode = eski; }
         // Yalnızca tıklandıysa yerinden oynamaz.
         if (Left == x && Top == y) return false;
@@ -355,7 +361,7 @@ public partial class NotPenceresi
     {
         const double yakin = 3;
         var a = CalismaAlani();
-        var k = new Rect(Left + Sol, Top + Spiral.Tasma, Math.Max(0, ActualWidth - Sol - Kenar), Math.Max(0, ActualHeight - Spiral.Tasma - Kenar));
+        var k = KagitAlani();
         int kenarNo = k.Left <= a.Left + yakin ? 1 : k.Right >= a.Right - yakin ? 2 : k.Top <= a.Top + yakin ? 3 : k.Bottom >= a.Bottom - yakin ? 4 : 0;
         if (kenarNo == 0) return false;
         AramaKapat();

@@ -8,7 +8,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 
-Sürüm: 0.7.1
+Sürüm: 0.8.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 
@@ -63,9 +63,15 @@ Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut 
 
 Şifre ve token widget'tan geçmez; limitleri resmi araçlar okur. Ayarlar (`widget.json`) ve son 7 günün yüzdeleri (`gecmis.jsonl`) yalnızca kurulum klasöründeki `LimitWidget` içinde durur; Widgy kaldırılınca silinir.
 
+## Mıknatıs
+
+Sürüklediğin Müzik kartı ya da defter ötekinin kenarına yaklaşınca yapışır; bitişik duranlar birlikte taşınır. Ayırmak için `Ctrl` basılıyken sürükle. İkisi de Limitler'in çubuğuna yapışabilir, ama çubuk ekranın kenarında kalır, onlarla taşınmaz.
+
 ## Müzik
 
-- Çalan parçanın kapağını, adını ve sanatçısını gösterir; önceki, çal/duraklat ve sonraki düğmeleri vardır. Zemin rengini kapaktan alır.
+- Çalan parçanın kapağını, adını ve sanatçısını gösterir; önceki, çal/duraklat, sonraki, karışık çalma ve tekrar düğmeleri vardır.
+- Ses çubuğu oynatıcının kendi sesini ayarlar; oynatıcı Windows'un ses karıştırıcısında bulunamazsa bilgisayarın sesini. Fare tekerleği de sesi değiştirir.
+- Dişliden ya da sağ tıkla: boyut, zemin (kapak, siyah, saydam), hep üstte.
 - Spotify, tarayıcı ve Windows'un medya denetimine bildiren öteki oynatıcılarla çalışır. Hesap bağlamak gerekmez, internete çıkmaz.
 - Masaüstünde durur; sürüklediğin yeri hatırlar. Oynatıcının desteklemediği düğme soluk kalır.
 
