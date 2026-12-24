@@ -1,8 +1,8 @@
-﻿// Pinkie-Setup.exe: kurulum/install.ps1'i (main'deki son sürüm) indirip çalıştıran küçük kurulum penceresi.
+﻿// Widgy-Setup.exe: kurulum/install.ps1'i (main'deki son sürüm) indirip çalıştıran küçük kurulum penceresi.
 // Kurulum mantığı install.ps1'dedir; bu yalnız penceresi. Derleme (Windows, .NET Framework csc):
-//   csc /nologo /target:winexe /codepage:65001 /win32manifest:kurulum\setup.manifest /win32icon:pinkie.ico /resource:pinkie.ico /out:Pinkie-Setup.exe kurulum\Setup.cs
+//   csc /nologo /target:winexe /codepage:65001 /win32manifest:kurulum\setup.manifest /win32icon:widgy.ico /resource:widgy.ico /out:Widgy-Setup.exe kurulum\Setup.cs
 // --auto: düğmeye basmadan kurar, bitince çıkar (çıkış kodu install.ps1'inki; deneme için).
-// PINKIE_INSTALL_PS1: indirmek yerine bu dosyayı çalıştırır (yalnız deneme için).
+// WIDGY_INSTALL_PS1: indirmek yerine bu dosyayı çalıştırır (yalnız deneme için).
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -35,14 +35,14 @@ static class Setup
         readonly Button button = new Button();
         readonly Bitmap logo;
         bool running, done;
-        static readonly string LogPath = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pinkie"), "setup.log");
+        static readonly string LogPath = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Widgy"), "setup.log");
         public int ExitCode = 1;
 
         public SetupForm(bool auto)
         {
             this.auto = auto;
-            Text = "Pinkie Kurulumu";
-            using (Stream ico = typeof(Setup).Assembly.GetManifestResourceStream("pinkie.ico"))
+            Text = "Widgy Kurulumu";
+            using (Stream ico = typeof(Setup).Assembly.GetManifestResourceStream("widgy.ico"))
                 if (ico != null) { Icon = new Icon(ico); logo = IcoPng(ico, 64); }
             Font = new Font("Segoe UI", 9.5f);
             ClientSize = new Size(520, 330);
@@ -52,8 +52,8 @@ static class Setup
 
             var pic = new PictureBox { Location = new Point(20, 18), Size = new Size(48, 48), SizeMode = PictureBoxSizeMode.Zoom };
             pic.Image = logo;
-            var title = new Label { Text = "Pinkie", Location = new Point(80, 16), AutoSize = true, Font = new Font("Segoe UI Semilight", 20f) };
-            var sub = new Label { Text = "Masaüstü için spiralli not defteri",
+            var title = new Label { Text = "Widgy", Location = new Point(80, 16), AutoSize = true, Font = new Font("Segoe UI Semilight", 20f) };
+            var sub = new Label { Text = "Masaüstü widget'ları: not defteri ve yapay zeka limitleri",
                 Location = new Point(83, 54), AutoSize = true, ForeColor = SystemColors.GrayText };
             status.SetBounds(20, 88, 480, 40);
             status.Text = "İnternetten indirilip bu kullanıcı için kurulur; yönetici yetkisi gerekmez. Notlarına dokunulmaz.";
@@ -126,11 +126,11 @@ static class Setup
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
-                string script = Environment.GetEnvironmentVariable("PINKIE_INSTALL_PS1");
+                string script = Environment.GetEnvironmentVariable("WIDGY_INSTALL_PS1");
                 bool temp = string.IsNullOrEmpty(script);
                 if (temp)
                 {
-                    script = Path.Combine(Path.GetDirectoryName(LogPath), "pinkie-install-" + Guid.NewGuid().ToString("N") + ".ps1");
+                    script = Path.Combine(Path.GetDirectoryName(LogPath), "widgy-install-" + Guid.NewGuid().ToString("N") + ".ps1");
                     ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;   // TLS 1.2
                     using (var wc = new WebClient()) wc.DownloadFile(ScriptUrl, script);
                 }
@@ -150,7 +150,7 @@ static class Setup
                         p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { Append(e.Data); };
                         p.BeginOutputReadLine();
                         p.BeginErrorReadLine();
-                        // süresiz WaitForExit() çıktı akışının kapanmasını da bekler; akışı devralan bir alt süreç (açılan Pinkie) olursa hiç bitmez
+                        // süresiz WaitForExit() çıktı akışının kapanmasını da bekler; akışı devralan bir alt süreç (açılan Widgy) olursa hiç bitmez
                         while (!p.WaitForExit(500)) { }
                         Thread.Sleep(300);   // son satırlar okunsun
                         code = p.ExitCode;
@@ -171,7 +171,7 @@ static class Setup
             if (code == 0)
             {
                 done = true;
-                status.Text = "Kuruldu, Pinkie açıldı. Ayarları defterin sağ üstündeki çarkta.";
+                status.Text = "Kuruldu, Widgy açıldı. Masaüstünde ne olsun istersen seç.";
                 button.Text = "Kapat";
             }
             else

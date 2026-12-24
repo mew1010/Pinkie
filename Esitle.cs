@@ -134,9 +134,9 @@ public partial class Uygulama
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 esitleniyor = false;
-                if (hata != null || Kapaniyor) return;
+                if (hata != null || Kapaniyor || !PinkieAcik) return;
                 eklenen.ExceptWith(onay);
-                tepsi.Text = "Pinkie\nClaude kopyası: " + DateTime.Now.ToString("HH:mm");
+                tepsi.Text = "Widgy\nClaude kopyası: " + DateTime.Now.ToString("HH:mm");
                 var yeni = t.Result.Where(g => eklenen.Add(g.Id)).ToList();
                 foreach (var g in yeni) GelenEkle(g);
                 if (yeni.Count > 0) Esitle();

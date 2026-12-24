@@ -26,11 +26,11 @@ using Microsoft.VisualBasic.FileIO;
 using Microsoft.Win32;
 using WF = System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("Pinkie")]
-[assembly: System.Reflection.AssemblyProduct("Pinkie")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.1.0")]
+[assembly: System.Reflection.AssemblyTitle("Widgy")]
+[assembly: System.Reflection.AssemblyProduct("Widgy")]
+[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0")]
 
 [DataContract]
 public class Sayfa
@@ -1315,7 +1315,7 @@ public partial class NotPenceresi : Window
             if (app.CepUstunde(this)) k.Cepte = true;
             Action koy = () =>
             {
-                if (app.Kapaniyor) return;
+                if (app.Kapaniyor || !app.PinkieAcik) return;
                 if (k.Cepte) { app.Degisti(); app.YapraklariYenile(); } else app.KagitAc(k);
             };
             if (sahne == null) koy(); else sahne.Birak(koy);
@@ -2315,14 +2315,17 @@ public class SagTik
 
 public partial class Uygulama : Application{
     readonly string yol;
-    readonly List<Not> notlar;
+    // Pinkie ilk kez seçilince dosyadan dolar (Widgy.cs, PinkieAc).
+    List<Not> notlar = new List<Not>();
     readonly DispatcherTimer kayit = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
     readonly DispatcherTimer saat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
     readonly WF.NotifyIcon tepsi = new WF.NotifyIcon();
-    const string RunAnahtari = @"Software\Microsoft\Windows\CurrentVersion\Run", RunAdi = "Pinkie";
-    static readonly string RunDegeri = "\"" + Process.GetCurrentProcess().MainModule.FileName + "\"";
+    const string RunAnahtari = @"Software\Microsoft\Windows\CurrentVersion\Run", RunAdi = "Widgy";
+    static readonly string RunDegeri = "\"" + Process.GetCurrentProcess().MainModule.FileName + "\" --autostart";
     [DllImport("user32.dll")]
     static extern bool RegisterHotKey(IntPtr pencere, int id, uint tuslar, uint tus);
+    [DllImport("user32.dll")]
+    static extern bool UnregisterHotKey(IntPtr pencere, int id);
     const int WM_HOTKEY = 0x312;
     const uint CtrlAltTekrarsiz = 0x4003;
     HwndSource kisayol;
@@ -2332,33 +2335,38 @@ public partial class Uygulama : Application{
     bool hataGosterildi;
     public bool Kapaniyor;
 
-    public Uygulama(string dosya)
+    public Uygulama(string dosya, string secimDosyasi)
     {
         yol = dosya;
-        notlar = Depo.Oku(yol);
-        eklenen.UnionWith(notlar.SelectMany(n => n.Tumu()).Select(s => s.GelenId).Where(i => i != null));
-        if (Depo.BozukDosya != null)
-            MessageBox.Show("Not dosyası okunamadı. Silinmedi, şurada duruyor:\n" + Depo.BozukDosya, "Pinkie",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+        secimYolu = secimDosyasi;
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         Resources = Gorunum.Bicimler();
         kayit.Tick += (s, e) => Kaydet();
         SessionEnding += (s, e) => { if (!Kaydet()) e.Cancel = true; };
 
-        using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("pinkie.ico"))
+        using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("widgy.ico"))
             tepsi.Icon = new System.Drawing.Icon(s, WF.SystemInformation.SmallIconSize);
-        tepsi.Text = "Pinkie";
-        tepsi.ContextMenu = new WF.ContextMenu(new[] {
+        tepsi.Text = "Widgy";
+        var notOgeleri = new[] {
             new WF.MenuItem("Yeni not\tCtrl+Alt+N", (s, e) => YeniNot(null)),
             new WF.MenuItem("Panodan yeni not", (s, e) => PanodanNot()),
             new WF.MenuItem("Notları göster", (s, e) => Goster(false)),
             new WF.MenuItem("Notlarda ara", (s, e) => AramaAc()),
-            new WF.MenuItem("Çıkış", (s, e) => Cik())
-        });
-        tepsi.BalloonTipClicked += (s, e) => Goster(false);
-        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) Goster(false); };
+            new WF.MenuItem("-")
+        };
+        tepsi.ContextMenu = new WF.ContextMenu(new[] { new WF.MenuItem("Widget seç…", (s, e) => SecimAc()), new WF.MenuItem("-") }
+            .Concat(notOgeleri).Concat(new[] { new WF.MenuItem("Çıkış", (s, e) => Cik()) }).ToArray());
+        tepsi.ContextMenu.Popup += (s, e) => { foreach (var m in notOgeleri) m.Visible = PinkieAcik; };
+        Action one = () => { if (PinkieAcik) Goster(false); else SecimAc(); };
+        tepsi.BalloonTipClicked += (s, e) => one();
+        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) one(); };
         tepsi.Visible = true;
+        saat.Tick += (s, e) => SaatiIsle();
+    }
 
+    // Defterleri masaüstüne getirir: açılışta ya da Pinkie seçilince.
+    void DefterleriAc()
+    {
         Ses.Acik = File.Exists(SeslerAcik);
         CopuTemizle();
         int sira = 0;
@@ -2368,19 +2376,21 @@ public partial class Uygulama : Application{
         // Ortadaki defter en son açılır ki ötekilerin üstünde dursun.
         foreach (var n in notlar.Where(n => n.Silindi == null && !n.Cepte).OrderBy(n => n == ilk)) new NotPenceresi(n, this).KapakliAc(n.Iz == 0 && n != ilk ? ++sira : 0);
         if (notlar.All(n => n.Silindi != null || n.Cepte)) YeniNot(null, "", true);
-        saat.Tick += (s, e) => SaatiIsle();
         saat.Start();
         KisayoluKur();
     }
 
     void KisayoluKur()
     {
-        // -3: yalnızca ileti alan, görünmez pencere.
-        kisayol = new HwndSource(new HwndSourceParameters("YapiskanNotlarKisayol") { ParentWindow = new IntPtr(-3) });
-        kisayol.AddHook(KisayolGeldi);
+        if (kisayol == null)
+        {
+            // -3: yalnızca ileti alan, görünmez pencere.
+            kisayol = new HwndSource(new HwndSourceParameters("YapiskanNotlarKisayol") { ParentWindow = new IntPtr(-3) });
+            kisayol.AddHook(KisayolGeldi);
+            sagTik = new SagTik(kisayol, PanodanNot, m => tepsi.ShowBalloonTip(5000, "Nota eklenemedi", m, WF.ToolTipIcon.Info));
+        }
         if (!RegisterHotKey(kisayol.Handle, 1, CtrlAltTekrarsiz, 'N'))
             tepsi.ShowBalloonTip(10000, "Ctrl+Alt+N kullanılamıyor", "Başka bir program bu kısayolu almış.", WF.ToolTipIcon.Warning);
-        sagTik = new SagTik(kisayol, PanodanNot, m => tepsi.ShowBalloonTip(5000, "Nota eklenemedi", m, WF.ToolTipIcon.Info));
         if (!File.Exists(SagTikKapali)) sagTik.Ac(true);
     }
 
@@ -2405,6 +2415,8 @@ public partial class Uygulama : Application{
 
         Action kapaklar = () =>
         {
+            // Bu arada Pinkie seçimden çıkarıldı: yırtık sayfalar olduğu gibi kalır.
+            if ("kapandi".Equals(asil.Tag)) return;
             foreach (var d in takilan.Where(x => x.Defter != null).GroupBy(x => x.Defter))
             {
                 int numara = d.Key.not.Numara;
@@ -2531,6 +2543,7 @@ public partial class Uygulama : Application{
 
     public void OrtakMenu(ItemsControl menu)
     {
+        menu.Items.Add(NotPenceresi.Oge("Widget seç…", SecimAc));
         menu.Items.Add(NotPenceresi.Oge("Notlarda ara… (Ctrl+F)", AramaAc));
         var cop = NotPenceresi.Oge("Çöp kutusu", null);
         foreach (var n in notlar.Where(n => n.Silindi != null).Reverse())
@@ -2597,10 +2610,10 @@ public partial class Uygulama : Application{
         Degisti();
     }
 
-    // Program açılırken ilk defter ekranın ortasında ve en az olağan boyda durur.
-    static void Ortala(Not n)
+    // Program açılırken ilk defter ekranın ortasında ve en az olağan boyda durur; seçim penceresi açıksa onun sağındaki boşlukta.
+    void Ortala(Not n)
     {
-        var alan = SystemParameters.WorkArea;
+        var alan = SecimdenKalan(SystemParameters.WorkArea);
         n.En = Math.Min(alan.Width, Math.Max(n.En, Not.OlaganEn));
         n.Boy = Math.Min(alan.Height, Math.Max(n.Boy, Not.OlaganBoy));
         n.X = alan.Left + (alan.Width - n.En) / 2;
@@ -2699,6 +2712,8 @@ public partial class Uygulama : Application{
     bool Kaydet()
     {
         kayit.Stop();
+        // Dosya okunmadan yazılırsa notlar silinir.
+        if (!okundu) return true;
         esitlenecek = true;
         try { Depo.Yaz(yol, notlar); hataGosterildi = false; return true; }
         catch (Exception h)
@@ -2712,14 +2727,15 @@ public partial class Uygulama : Application{
 
     void Cik()
     {
-        if (!Kaydet() && MessageBox.Show("Son değişiklikler kaydedilemedi. Yine de çıkılsın mı?", "Pinkie",
+        if (!Kaydet() && MessageBox.Show("Son değişiklikler kaydedilemedi. Yine de çıkılsın mı?", "Widgy",
             MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         Kapaniyor = true;
+        LimitKapat();
         tepsi.Dispose();
         Shutdown();
     }
 
-    // İsteğe bağlı ilk argüman kayıt klasörüdür (deneme için).
+    // --autostart: Windows ile açılış, seçim penceresi gösterilmez. İsteğe bağlı öteki argüman kayıt klasörüdür (deneme için).
     [STAThread]
     public static void Main(string[] arg)
     {
@@ -2727,24 +2743,28 @@ public partial class Uygulama : Application{
         // Adı eski kalır: önceki sürümle aynı anda açılıp aynı notları yazmasınlar.
         using (var isaret = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlar", out ilk))
         {
-            if (!ilk) { isaret.Set(); return; }
+            bool sessiz = arg.Contains("--autostart");
+            if (!ilk) { if (!sessiz) isaret.Set(); return; }
             // Kurucu, güncellemeden ve kaldırmadan önce programı bununla kaydettirip kapatır (kurulum/install.ps1).
             using (var kapat = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlarKapat"))
             try
             {
-                string klasor = arg.Length > 0 ? arg[0] : Path.Combine(
+                string deneme = arg.FirstOrDefault(a => !a.StartsWith("--"));
+                string klasor = deneme ?? Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Yapışkan Notlar");
-                Directory.CreateDirectory(klasor);
-                var app = new Uygulama(Path.Combine(klasor, "notlar.json"));
+                string secim = deneme ?? Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Widgy");
+                var app = new Uygulama(Path.Combine(klasor, "notlar.json"), Path.Combine(secim, "secim.txt"));
                 ThreadPool.RegisterWaitForSingleObject(isaret,
-                    (s, z) => app.Dispatcher.BeginInvoke(new Action(() => app.Goster(true))), null, -1, false);
+                    (s, z) => app.Dispatcher.BeginInvoke(new Action(app.YenidenAcildi)), null, -1, false);
                 ThreadPool.RegisterWaitForSingleObject(kapat,
                     (s, z) => app.Dispatcher.BeginInvoke(new Action(app.Cik)), null, -1, false);
+                app.Startup += (s, e) => app.Basla(sessiz);
                 app.Run();
             }
             catch (Exception h)
             {
-                MessageBox.Show(h.Message, "Pinkie açılamadı", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(h.Message, "Widgy açılamadı", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

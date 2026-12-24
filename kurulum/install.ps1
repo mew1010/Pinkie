@@ -1,58 +1,74 @@
-﻿# Pinkie'yi kurar, günceller ya da kaldırır; yönetici yetkisi gerekmez. Notlara (Belgeler\Yapışkan Notlar) dokunmaz.
-#   Pinkie-Setup.exe bunu indirip çalıştırır; elle: powershell -ExecutionPolicy Bypass -File kurulum\install.ps1
+﻿# Widgy'yi kurar, günceller ya da kaldırır; yönetici yetkisi gerekmez. Notlara (Belgeler\Yapışkan Notlar) dokunmaz.
+#   Ayrı kurulmuş eski Pinkie ve LimitWidget varsa ayarları alınır, yerlerine Widgy geçer.
+#   Widgy-Setup.exe bunu indirip çalıştırır; elle: powershell -ExecutionPolicy Bypass -File kurulum\install.ps1
 #   -Uninstall  kaldırır (Ayarlar > Uygulamalar'daki "Kaldır" bunu çağırır)
-# Kaynak GitHub'dan iner, Windows'un içindeki derleyiciyle derlenir, %LOCALAPPDATA%\Programs\Pinkie içine konur.
+# Kaynak GitHub'dan iner, Windows'un içindeki derleyiciyle derlenir, %LOCALAPPDATA%\Programs\Widgy içine konur.
 param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Windows PowerShell 5.1'de ilerleme çubuğu indirmeyi çok yavaşlatır
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $local = [Environment]::GetFolderPath('LocalApplicationData')
-$dir = Join-Path $local 'Programs\Pinkie'
-$exe = Join-Path $dir 'Pinkie.exe'
-$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Pinkie.lnk'
+$dir = Join-Path $local 'Programs\Widgy'
+$exe = Join-Path $dir 'Widgy.exe'
+$limit = Join-Path $dir 'LimitWidget'
+$data = Join-Path $local 'Widgy'
+$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Widgy.lnk'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pinkie'
+$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Widgy'
+# Birleşmeden önceki iki program
+$oldPinkie = Join-Path $local 'Programs\Pinkie'
+$oldPinkieKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pinkie'
+$oldLimitLink = Join-Path ([Environment]::GetFolderPath('Startup')) 'Limitler.lnk'
 $repo = 'https://github.com/mew1010/Pinkie'
-$branch = if ($env:PINKIE_BRANCH) { $env:PINKIE_BRANCH } else { 'main' }   # yalnız deneme için
+$branch = if ($env:WIDGY_BRANCH) { $env:WIDGY_BRANCH } else { 'main' }   # yalnız deneme için
 
-# Zorla kapatılmaz: yazılmakta olan not kaybolmasın. Başka klasörden açılmış kopya da kapanır, çünkü aynı anda tek Pinkie çalışır.
-function Stop-Pinkie {
+# Zorla kapatılmaz: yazılmakta olan not kaybolmasın. Başka klasörden açılmış kopya da kapanır, çünkü aynı anda tek Widgy çalışır. Eski Pinkie de aynı işareti dinler.
+function Stop-Widgy {
     $session = (Get-Process -Id $PID).SessionId
-    $running = @(Get-Process Pinkie -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
+    $running = @(Get-Process Widgy, Pinkie -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
     if (-not $running) { return }
     $closed = $false
     try {
         $signal = [Threading.EventWaitHandle]::OpenExisting('Local\YapiskanNotlarKapat')
         [void]$signal.Set(); $signal.Dispose(); $closed = $true
     } catch { }   # eski sürüm bu işareti bilmez
-    foreach ($p in $running) { if (-not $closed -or -not $p.WaitForExit(15000)) { throw 'Pinkie açık ve kapatılamadı. Saatin yanındaki simgesine sağ tıklayıp Çıkış de (açık bir Pinkie uyarısı varsa onu da kapat), sonra yeniden dene.' } }
+    foreach ($p in $running) { if (-not $closed -or -not $p.WaitForExit(15000)) { throw "$($p.ProcessName) açık ve kapatılamadı. Saatin yanındaki simgesine sağ tıklayıp Çıkış de (açık bir uyarısı varsa onu da kapat), sonra yeniden dene." } }
+}
+
+# Ayrı kurulmuş LimitWidget'ın klasörü: başlangıç kısayolu gösterir, yoksa olağan yeri.
+function Find-OldLimit {
+    $found = @()
+    if (Test-Path -LiteralPath $oldLimitLink) { $found += (New-Object -ComObject WScript.Shell).CreateShortcut($oldLimitLink).WorkingDirectory }
+    $found += Join-Path $local 'LimitWidget'
+    $found | Where-Object { $_ -and $_ -ne $limit -and (Test-Path -LiteralPath "$_\tepsi.ps1") } | Select-Object -First 1
 }
 
 $work = $null
 try {
     Set-Location -LiteralPath $env:SystemRoot   # silinecek klasörde durulmasın
     if ($Uninstall) {
-        Write-Host 'Pinkie kaldırılıyor...'
-        Stop-Pinkie
+        Write-Host 'Widgy kaldırılıyor...'
+        Stop-Widgy
         # Önce exe: silinemezse bu betik yerinde kalsın ki "Kaldır" yeniden denenebilsin.
         Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $exe) { throw "$exe silinemedi" }
-        Remove-Item -LiteralPath $startMenu, (Join-Path $dir 'install.ps1'), (Join-Path $local 'Pinkie\setup.log') -Force -ErrorAction SilentlyContinue
-        foreach ($d in $dir, (Join-Path $local 'Pinkie')) { try { [IO.Directory]::Delete($d) } catch { } }   # yalnız boşsa silinir
-        if ((Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue).Pinkie -eq "`"$exe`"") { Remove-ItemProperty -Path $runKey -Name Pinkie }
+        $files = @($startMenu, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt") + ('oku.ps1', 'giris.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
+        Remove-Item -LiteralPath $files -Force -ErrorAction SilentlyContinue
+        foreach ($d in $limit, $dir, $data) { try { [IO.Directory]::Delete($d) } catch { } }   # yalnız boşsa silinir
+        if ((Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue).Widgy) { Remove-ItemProperty -Path $runKey -Name Widgy }
         Remove-Item -LiteralPath $uninstallKey -Recurse -Force -ErrorAction SilentlyContinue
         Write-Host 'Kaldırıldı. Notların Belgeler klasöründeki "Yapışkan Notlar" içinde duruyor.'
         Start-Sleep -Seconds 4
         exit 0
     }
 
-    if (-not [Environment]::Is64BitOperatingSystem) { throw 'Pinkie 64 bit Windows 10/11 ister.' }
+    if (-not [Environment]::Is64BitOperatingSystem) { throw 'Widgy 64 bit Windows 10/11 ister.' }
     # TEMP değil: kullanıcı adında Türkçe harf olunca kısa (8.3) yol olur, Windows PowerShell 5.1 bazen bulamaz
-    $work = Join-Path $local ('Temp\pinkie-kurulum-' + [guid]::NewGuid().ToString('N'))
+    $work = Join-Path $local ('Temp\widgy-kurulum-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force $work | Out-Null
 
-    Write-Host 'Pinkie indiriliyor...'
+    Write-Host 'Widgy indiriliyor...'
     Invoke-WebRequest "$repo/archive/refs/heads/$branch.zip" -OutFile "$work\kaynak.zip" -UseBasicParsing
     Expand-Archive -LiteralPath "$work\kaynak.zip" -DestinationPath "$work\kaynak"
     $source = (Get-ChildItem -LiteralPath "$work\kaynak" -Directory | Select-Object -First 1).FullName
@@ -63,42 +79,69 @@ try {
 
     # Eski sürüm, yenisi hazır olunca kapanır.
     $first = -not (Test-Path -LiteralPath $uninstallKey)
-    New-Item -ItemType Directory -Force $dir | Out-Null
-    Copy-Item -LiteralPath (Join-Path $source 'Pinkie.exe') -Destination "$exe.yeni" -Force
+    $hadPinkie = Test-Path -LiteralPath $oldPinkieKey
+    $oldLimit = Find-OldLimit
+    New-Item -ItemType Directory -Force $dir, $limit, $data | Out-Null
+    Copy-Item -LiteralPath (Join-Path $source 'Widgy.exe') -Destination "$exe.yeni" -Force
     Copy-Item -LiteralPath (Join-Path $source 'kurulum\install.ps1') -Destination $dir -Force
-    Stop-Pinkie
+    $wasPinkie = @(Get-Process Pinkie -ErrorAction SilentlyContinue).Count -gt 0
+    Stop-Widgy
     for ($i = 1; ; $i++) {   # kapanan exe'yi virüs tarayıcısı kısa süre tutabilir
         try { Move-Item -LiteralPath "$exe.yeni" -Destination $exe -Force; break }
         catch {
             if ($i -lt 10) { Start-Sleep -Seconds 1; continue }
-            if (Test-Path -LiteralPath $exe) { Start-Process $exe -WorkingDirectory $dir }   # eskisi yeniden açılsın
+            # eskisi yeniden açılsın
+            if ($wasPinkie -and (Test-Path -LiteralPath "$oldPinkie\Pinkie.exe")) { Start-Process "$oldPinkie\Pinkie.exe" -WorkingDirectory $oldPinkie }
+            elseif (Test-Path -LiteralPath $exe) { Start-Process $exe -ArgumentList '--autostart' -WorkingDirectory $dir }
             throw
         }
     }
+    foreach ($f in 'oku.ps1', 'giris.ps1', 'tepsi.ps1') { Copy-Item -LiteralPath "$source\LimitWidget\$f" -Destination $limit -Force }
+
+    # Eski LimitWidget: ayarları ve geçmişi alınır, kendisi kapatılır ve artık Windows ile açılmaz. Klasörü yerinde kalır.
+    if ($oldLimit) {
+        Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
+            Where-Object { $_.CommandLine -and $_.CommandLine.Contains("$oldLimit\tepsi.ps1") } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        foreach ($f in 'widget.json', 'gecmis.jsonl') {
+            if ((Test-Path -LiteralPath "$oldLimit\$f") -and -not (Test-Path -LiteralPath "$limit\$f")) { Copy-Item -LiteralPath "$oldLimit\$f" -Destination $limit }
+        }
+    }
+    # Kullandığı widget'lar seçili gelsin.
+    if (-not (Test-Path -LiteralPath "$data\secim.txt")) {
+        [IO.File]::WriteAllLines("$data\secim.txt", [string[]]@($(if ($hadPinkie) { 'pinkie' }; if ($oldLimit) { 'limitler' })))
+    }
 
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($startMenu)
-    $l.TargetPath = $exe; $l.WorkingDirectory = $dir; $l.IconLocation = "$exe,0"; $l.Description = 'Pinkie'; $l.Save()
+    $l.TargetPath = $exe; $l.WorkingDirectory = $dir; $l.IconLocation = "$exe,0"; $l.Description = 'Widgy'; $l.Save()
     # İlk kurulumda Windows ile açılır; sonradan çark menüsünden kapatıldıysa güncelleme geri açmaz.
-    if ($first -or (Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue).Pinkie) {
+    $run = Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue
+    if ($run.Widgy -or $run.Pinkie -or ($first -and -not $hadPinkie)) {
         if (-not (Test-Path $runKey)) { New-Item -Path $runKey | Out-Null }
-        Set-ItemProperty -Path $runKey -Name Pinkie -Value "`"$exe`""
+        Set-ItemProperty -Path $runKey -Name Widgy -Value "`"$exe`" --autostart"
     }
+
+    # Eski Pinkie'nin yerini Widgy aldı; notları ortak klasörde olduğu için aynen açılır.
+    if ($run.Pinkie) { Remove-ItemProperty -Path $runKey -Name Pinkie }
+    Remove-Item -LiteralPath $oldLimitLink, (Join-Path ([Environment]::GetFolderPath('Programs')) 'Pinkie.lnk'), "$oldPinkie\Pinkie.exe", "$oldPinkie\install.ps1" -Force -ErrorAction SilentlyContinue
+    try { [IO.Directory]::Delete($oldPinkie) } catch { }   # yalnız boşsa silinir
+    Remove-Item -LiteralPath $oldPinkieKey -Recurse -Force -ErrorAction SilentlyContinue
 
     $version = ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -split '\.')[0..2] -join '.'
     New-Item -Path $uninstallKey -Force | Out-Null
-    $values = @{ DisplayName = 'Pinkie'; DisplayVersion = $version; Publisher = 'mew1010'; DisplayIcon = $exe
+    $values = @{ DisplayName = 'Widgy'; DisplayVersion = $version; Publisher = 'mew1010'; DisplayIcon = $exe
         InstallLocation = $dir; URLInfoAbout = $repo
         UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$dir\install.ps1`" -Uninstall" }
     foreach ($k in $values.Keys) { Set-ItemProperty -Path $uninstallKey -Name $k -Value $values[$k] }
     foreach ($k in 'NoModify', 'NoRepair') { Set-ItemProperty -Path $uninstallKey -Name $k -Value 1 -Type DWord }
 
     Start-Process $exe -WorkingDirectory $dir
-    Write-Host "Pinkie $version kuruldu ve açılıyor. Başlat menüsünde de var."
-    if (-not [Console]::IsOutputRedirected) { Start-Sleep -Seconds 4 }   # pencere kapanmadan okunsun; Pinkie-Setup.exe kendisi gösterir
+    Write-Host "Widgy $version kuruldu ve açılıyor. Başlat menüsünde de var."
+    if (-not [Console]::IsOutputRedirected) { Start-Sleep -Seconds 4 }   # pencere kapanmadan okunsun; Widgy-Setup.exe kendisi gösterir
 }
 catch {
     Write-Host "HATA: $_"
-    # Pinkie-Setup.exe çıktıyı okur; Enter beklenmez
+    # Widgy-Setup.exe çıktıyı okur; Enter beklenmez
     if (-not [Console]::IsOutputRedirected) { Read-Host 'Kapatmak için Enter' | Out-Null }
     exit 1
 }

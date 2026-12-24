@@ -1,10 +1,10 @@
 ﻿name: Kurulum
 
-# Kurucu temiz bir Windows'ta denenir: kur, yeniden kur (güncelle), kaldır; notlar yerinde kalmalı.
-# main'de Pinkie-Setup.exe "installer" sürümüne yüklenir (README'deki releases/latest/download bağlantısı).
+# Kurucu temiz bir Windows'ta denenir: kur, widget seç, yeniden kur (güncelle), eski Pinkie ve LimitWidget'tan geç, kaldır; notlar yerinde kalmalı.
+# main'de Widgy-Setup.exe "installer" sürümüne yüklenir (README'deki releases/latest/download bağlantısı).
 on:
   push:
-    paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'pinkie.ico', '.github/workflows/kurulum.yml' ]
+    paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'LimitWidget/**', 'widgy.ico', '.github/workflows/kurulum.yml' ]
   workflow_dispatch:
 
 concurrency:
@@ -22,16 +22,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Pinkie-Setup.exe derle
+      - name: Widgy-Setup.exe derle
         run: |
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /codepage:65001 `
-            /win32manifest:kurulum\setup.manifest /win32icon:pinkie.ico /resource:pinkie.ico `
-            /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:Pinkie-Setup.exe kurulum\Setup.cs
+            /win32manifest:kurulum\setup.manifest /win32icon:widgy.ico /resource:widgy.ico `
+            /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:Widgy-Setup.exe kurulum\Setup.cs
           if ($LASTEXITCODE) { throw 'Setup derlenemedi' }
 
       - name: Pencere görüntüsü
         run: |
-          $p = Start-Process .\Pinkie-Setup.exe -PassThru
+          $p = Start-Process .\Widgy-Setup.exe -PassThru
           Start-Sleep -Seconds 4
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -40,75 +40,134 @@ jobs:
           $bmp.Save("$PWD\pencere.png")
           $p | Stop-Process -Force
 
-      - name: Kur, güncelle, kaldır
+      - name: Testler
+        shell: powershell
+        run: |
+          .\derle.ps1
+          .\LimitWidget\test.ps1
+
+      - name: Kur, seç, güncelle, kaldır
         run: |
           $ErrorActionPreference = 'Stop'
-          Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility
+          Import-Module Microsoft.PowerShell.Management, Microsoft.PowerShell.Utility, CimCmdlets
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
           $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')   # kurucunun açtığı PowerShell 5.1, 7'nin modüllerini aramasın
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Pinkie'
-          $exe = "$dir\Pinkie.exe"
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pinkie'
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Widgy'
+          $exe = "$dir\Widgy.exe"
+          $secim = "$env:LOCALAPPDATA\Widgy\secim.txt"
+          $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          $key = "$uninstall\Widgy"
           $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-          $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'Pinkie.lnk'
+          $programs = [Environment]::GetFolderPath('Programs')
+          $link = "$programs\Widgy.lnk"
           $notes = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Yapışkan Notlar'
           New-Item -ItemType Directory -Force $notes | Out-Null
           [IO.File]::WriteAllText("$notes\notlar.json", '[{"Metin":"deneme notu","Baslik":"CI"}]')
 
-          $env:PINKIE_INSTALL_PS1 = "$PWD\kurulum\install.ps1"   # bu dalın betiği ve kaynağı
-          $env:PINKIE_BRANCH = $env:GITHUB_REF_NAME
+          $env:WIDGY_INSTALL_PS1 = "$PWD\kurulum\install.ps1"   # bu dalın betiği ve kaynağı
+          $env:WIDGY_BRANCH = $env:GITHUB_REF_NAME
           function Setup {
-            # -Wait değil: açılan Pinkie dahil bütün alt süreçleri bekler
-            $p = Start-Process .\Pinkie-Setup.exe -ArgumentList '--auto' -PassThru
+            # -Wait değil: açılan Widgy dahil bütün alt süreçleri bekler
+            $p = Start-Process .\Widgy-Setup.exe -ArgumentList '--auto' -PassThru
             $null = $p.Handle
             if (-not $p.WaitForExit(300000)) { $p | Stop-Process -Force; throw 'kurulum bitmedi' }
-            Get-Content "$env:LOCALAPPDATA\Pinkie\setup.log" | Out-Host
+            Get-Content "$env:LOCALAPPDATA\Widgy\setup.log" | Out-Host
             if ($p.ExitCode) { throw "kurulum: $($p.ExitCode)" }
-            foreach ($f in $exe, "$dir\install.ps1", $link, $key) { if (-not (Test-Path $f)) { throw "eksik: $f" } }
+            foreach ($f in $exe, "$dir\install.ps1", "$dir\LimitWidget\tepsi.ps1", $link, $key) { if (-not (Test-Path $f)) { throw "eksik: $f" } }
             Start-Sleep -Seconds 5
-            $q = @(Get-Process Pinkie)
-            if ($q.Count -ne 1 -or $q[0].Path -ne $exe) { throw "çalışan Pinkie: $($q.Count) $($q.Path)" }
+            $q = @(Get-Process Widgy)
+            if ($q.Count -ne 1 -or $q[0].Path -ne $exe) { throw "çalışan Widgy: $($q.Count) $($q.Path)" }
             $q[0].Id
           }
           function Not-Var { if (-not [IO.File]::ReadAllText("$notes\notlar.json").Contains('deneme notu')) { throw 'not kayboldu' } }
+          function Resim($ad) {
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD\$ad.png")
+          }
+          $ae = [Windows.Automation.AutomationElement]
+          function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
+          function Pencere($ad) { Bul $ae::RootElement 'Children' $ad }
+          function Kart($ad) { (Bul (Pencere 'Widgy') 'Descendants' $ad).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
+          function Bekle($ne, $kosul) { foreach ($i in 1..60) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'hata'; throw "olmadı: $ne" }
+          function Limitler { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { "$($_.CommandLine)".Contains("$dir\LimitWidget\tepsi.ps1") }) }
 
-          $ilk = @(Setup)[-1]; Not-Var
-          if ((Get-ItemProperty $run).Pinkie -ne "`"$exe`"") { throw 'Windows ile başlamıyor' }
+          # Temiz kurulum: hiçbir şey seçili değil, seçim penceresi açık
+          $null = Setup
+          if (-not (Pencere 'Widgy')) { throw 'seçim penceresi yok' }
+          if ((Pencere 'Pinkie') -or (Limitler)) { throw 'seçilmemiş widget açıldı' }
+          Resim 'secim'
+          (Kart 'Pinkie').Toggle(); Bekle 'defter açılsın' { Pencere 'Pinkie' }
+          (Kart 'Limitler').Toggle(); Bekle 'limitler açılsın' { Pencere 'Limitler' }
+          Start-Sleep -Seconds 4; Resim 'ikisi'
+          if ((Get-Content $secim) -join ',' -ne 'pinkie,limitler') { throw "seçim: $(Get-Content $secim)" }
+          # Hızlı kapat-aç: eski süreç kapanır, yenisi gelir
+          $eski = (Limitler).ProcessId
+          (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
+          Bekle 'limitler yeniden açılsın' { $l = @(Limitler); $l.Count -eq 1 -and $l[0].ProcessId -ne $eski -and (Pencere 'Limitler') }
+          (Kart 'Pinkie').Toggle(); Bekle 'defter kapansın' { -not (Pencere 'Pinkie') }
+          (Kart 'Limitler').Toggle(); Bekle 'limitler kapansın' { -not (Limitler) }
+          Not-Var
+          (Kart 'Pinkie').Toggle(); Bekle 'defter geri gelsin' { Pencere 'Pinkie' }
+          (Kart 'Limitler').Toggle(); Bekle 'limitler geri gelsin' { Pencere 'Limitler' }
+          if ((Get-ItemProperty $run).Widgy -ne "`"$exe`" --autostart") { throw 'Windows ile başlamıyor' }
           Get-ItemProperty $key | Format-List DisplayName, DisplayVersion, UninstallString
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
-          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("$PWD\acilis.png")
 
-          # Açıkken yeniden kurulum: eskisi kendisi kapanır; kapatılmış "Windows ile başlat" kapalı kalır
-          Remove-ItemProperty $run -Name Pinkie
+          # Açıkken yeniden kurulum: eskisi kendisi kapanır, seçim durur; kapatılmış "Windows ile başlat" kapalı kalır
+          $ilk = (Get-Process Widgy).Id
+          Remove-ItemProperty $run -Name Widgy
           $iki = @(Setup)[-1]; Not-Var
-          if ($ilk -eq $iki) { throw 'eski Pinkie kapanmadı' }
-          if ((Get-ItemProperty $run).Pinkie) { throw 'başlangıç ayarı geri açıldı' }
+          if ($ilk -eq $iki) { throw 'eski Widgy kapanmadı' }
+          Bekle 'güncellemeden sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (Pencere 'Limitler') -and @(Limitler).Count -eq 1 }
+          if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç ayarı geri açıldı' }
 
           # İndirilemezse kurulu olan yerinde ve açık kalır
-          $env:PINKIE_BRANCH = 'olmayan-dal'
-          $p = Start-Process .\Pinkie-Setup.exe -ArgumentList '--auto' -PassThru; $null = $p.Handle
+          $env:WIDGY_BRANCH = 'olmayan-dal'
+          $p = Start-Process .\Widgy-Setup.exe -ArgumentList '--auto' -PassThru; $null = $p.Handle
           if (-not $p.WaitForExit(120000) -or $p.ExitCode -ne 1) { throw "hatalı kurulum: $($p.ExitCode)" }
-          if ((Get-Process Pinkie).Id -ne $iki) { throw 'hatalı kurulum Pinkie''yi kapattı' }
-          if (Get-ChildItem "$env:LOCALAPPDATA\Temp\pinkie-kurulum-*") { throw 'geçici klasör kaldı' }
+          if ((Get-Process Widgy).Id -ne $iki) { throw 'hatalı kurulum Widgy''yi kapattı' }
+          if (Get-ChildItem "$env:LOCALAPPDATA\Temp\widgy-kurulum-*") { throw 'geçici klasör kaldı' }
+          $env:WIDGY_BRANCH = $env:GITHUB_REF_NAME
 
           # Ayarlar'daki Kaldır komutunun aynısı
-          Set-ItemProperty $run -Name Pinkie -Value "`"$exe`""
-          cmd /c (Get-ItemProperty $key).UninstallString
-          if ($LASTEXITCODE) { throw "kaldırma: $LASTEXITCODE" }
-          foreach ($f in $dir, $key, $link) { if (Test-Path $f) { throw "kaldı: $f" } }
-          if (Get-Process Pinkie -ErrorAction SilentlyContinue) { throw 'Pinkie açık kaldı' }
-          if ((Get-ItemProperty $run).Pinkie) { throw 'başlangıç kaydı kaldı' }
-          Not-Var
-          Write-Host 'Kur, güncelle, kaldır: tamam'
+          function Kaldir {
+            cmd /c (Get-ItemProperty $key).UninstallString
+            if ($LASTEXITCODE) { throw "kaldırma: $LASTEXITCODE" }
+            foreach ($f in $dir, $key, $link, $secim) { if (Test-Path $f) { throw "kaldı: $f" } }
+            if (Get-Process Widgy -ErrorAction SilentlyContinue) { throw 'Widgy açık kaldı' }
+            Bekle 'limitler kaldırınca kapansın' { -not (Limitler) }
+            if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç kaydı kaldı' }
+            Not-Var
+          }
+          Set-ItemProperty $run -Name Widgy -Value "`"$exe`" --autostart"
+          Kaldir
+
+          # Ayrı kurulmuş Pinkie ve LimitWidget'ın üstüne: ikisi de seçili gelir, ayarlar taşınır, eskiler kalkar
+          $pinkie = "$env:LOCALAPPDATA\Programs\Pinkie"; $limit = "$env:LOCALAPPDATA\LimitWidget"
+          $limitLink = "$([Environment]::GetFolderPath('Startup'))\Limitler.lnk"
+          New-Item -ItemType Directory -Force $pinkie, $limit | Out-Null
+          Set-Content "$pinkie\Pinkie.exe", "$pinkie\install.ps1", "$programs\Pinkie.lnk", "$limit\tepsi.ps1" 'eski'
+          Set-Content "$limit\widget.json" '{"opacity":0.65,"mini":false}'
+          New-Item "$uninstall\Pinkie" -Force | Out-Null
+          Set-ItemProperty $run -Name Pinkie -Value "`"$pinkie\Pinkie.exe`""
+          $l = (New-Object -ComObject WScript.Shell).CreateShortcut($limitLink); $l.TargetPath = "$env:SystemRoot\System32\conhost.exe"; $l.WorkingDirectory = $limit; $l.Save()
+          $null = Setup
+          Bekle 'geçişten sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (Pencere 'Limitler') }
+          Start-Sleep -Seconds 4; Resim 'gecis'
+          foreach ($f in $pinkie, "$uninstall\Pinkie", "$programs\Pinkie.lnk", $limitLink) { if (Test-Path $f) { throw "eskisi kaldı: $f" } }
+          $r = Get-ItemProperty $run
+          if ($r.Pinkie -or -not $r.Widgy) { throw 'başlangıç kaydı taşınmadı' }
+          if ((Get-Content "$dir\LimitWidget\widget.json" -Raw | ConvertFrom-Json).opacity -ne 0.65) { throw 'limit ayarı taşınmadı' }
+          Kaldir
+          Write-Host 'Kur, seç, güncelle, geç, kaldır: tamam'
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: kurulum
           path: |
-            Pinkie-Setup.exe
+            Widgy-Setup.exe
             *.png
 
       - name: İndirme sayfasına yükle (main)
@@ -118,10 +177,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'   # "release not found" stderr'i hata sayılmasın; çıkış kodlarına bakılır
           $PSNativeCommandUseErrorActionPreference = $false
-          $notes = "Pinkie-Setup.exe dosyasını indirip çalıştırın (yönetici yetkisi gerekmez; Windows uyarı verirse **Ek bilgi › Yine de çalıştır**). Kurucu her zaman son sürümü kurar; güncellemek için yeniden çalıştırın. Notlara dokunmaz."
+          $notes = "Widgy-Setup.exe dosyasını indirip çalıştırın (yönetici yetkisi gerekmez; Windows uyarı verirse **Ek bilgi › Yine de çalıştır**). Kurucu her zaman son sürümü kurar; güncellemek için yeniden çalıştırın. Notlara dokunmaz."
           gh release view installer *> $null
-          if ($LASTEXITCODE) { gh release create installer --title 'Pinkie kurulum' --latest --notes $notes }
-          else { gh release edit installer --title 'Pinkie kurulum' --notes $notes }
+          if ($LASTEXITCODE) { gh release create installer --title 'Widgy kurulum' --latest --notes $notes }
+          else { gh release edit installer --title 'Widgy kurulum' --notes $notes }
           if ($LASTEXITCODE) { throw 'sürüm oluşturulamadı' }
-          gh release upload installer Pinkie-Setup.exe --clobber
+          gh release upload installer Widgy-Setup.exe --clobber
           if ($LASTEXITCODE) { throw 'yüklenemedi' }

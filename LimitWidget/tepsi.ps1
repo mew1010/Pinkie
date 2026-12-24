@@ -2,8 +2,9 @@
 # Masaüstü widget'ı: sürüklenir, kenarından çekince boyutu değişir, ayarları widget.json'da.
 # Küçük modda tek satırdır; fare üstüne gelince büyür, ayrılınca 1 saniye sonra küçülür.
 # Limit %70 ve %90'ı geçince, dolu limit sıfırlanınca bildirim gösterir.
+# Widgy.exe açar ve kapatır (-Widgy: onun süreç numarası); Widgy kapanınca bu da kapanır.
 # -Deneme: hiçbir şey göstermeden bir kez okur, ipucunu yazar, widget'ı PNG olarak kaydeder.
-param([string]$Deneme)
+param([string]$Deneme, [int]$Widgy)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, PresentationFramework, PresentationCore, WindowsBase
 Add-Type -Namespace Win -Name Api -MemberDefinition @'
@@ -495,7 +496,7 @@ $settings = [pscustomobject]@{ on = $true; left = $null; top = $null; scale = 1;
 $scaleMin = 0.6; $scaleMax = 3.0 # Tam sayı olursa [math]::Min ölçeği yuvarlar.
 try {
   $saved = Get-Content $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
-  foreach ($key in 'on', 'ontop', 'notify', 'mini', 'countdown', 'chart') { if ($saved.$key -is [bool]) { $settings.$key = $saved.$key } }
+  foreach ($key in 'ontop', 'notify', 'mini', 'countdown', 'chart') { if ($saved.$key -is [bool]) { $settings.$key = $saved.$key } }
   if ($saved.gemini -is [string] -and $saved.gemini) { $settings.gemini = $saved.gemini }
   $hidden = @($accounts | Where-Object { $_ -in $saved.hidden })
   if ($hidden.Count -lt $accounts.Count) { $settings.hidden = $hidden }
@@ -504,8 +505,18 @@ try {
   if ($saved.scale -ge $scaleMin -and $saved.scale -le $scaleMax) { $settings.scale = [double]$saved.scale }
 } catch { } # Dosya yoksa ya da bozuksa varsayılan.
 
+# Widgy güncellenip yeniden açılınca eski widget'ın kapanması birkaç saniye sürebilir.
 $mutex = New-Object Threading.Mutex $false, 'Local\LimitlerTepsi'
-if (-not $Deneme -and -not $mutex.WaitOne(0)) { exit }
+if (-not $Deneme) {
+  $mine = try { $mutex.WaitOne(5000) } catch { $true } # Öteki, kilidi bırakmadan kapandıysa kilit bizimdir.
+  if (-not $mine) { exit }
+}
+$parent = $quit = $null
+if ($Widgy) {
+  $parent = Get-Process -Id $Widgy -ErrorAction SilentlyContinue
+  if (-not $parent) { exit }
+  $quit = [Threading.EventWaitHandle]::OpenExisting('Local\WidgyLimitKapat')
+}
 
 if ($Deneme) {
   . "$PSScriptRoot\oku.ps1"
@@ -536,10 +547,9 @@ $tray = New-Object Windows.Forms.NotifyIcon
 $menu = New-Object Windows.Forms.ContextMenuStrip -Property @{ Font = New-Object Drawing.Font 'Segoe UI', 12 }
 [void]$menu.Items.Add('Yenile', $null, { $script:next = Get-Date })
 $toggle = $menu.Items.Add('Widget''ı göster', $null, {
-  $script:settings.on = -not $script:settings.on
+  $script:settings.on = -not $script:settings.on # Yalnızca bu açılış için; Widgy'den seçilince hep görünür.
   $toggle.Checked = $script:settings.on
   if ($script:settings.on) { Show-Widget } elseif ($script:widget) { $script:widget.Close() }
-  Save-Settings
 })
 $toggle.Checked = $settings.on
 $menus = @{}
@@ -606,20 +616,7 @@ $bell = $menu.Items.Add('Bildirimler', $null, {
   Save-Settings
 })
 $bell.Checked = $settings.notify
-$shortcut = "$([Environment]::GetFolderPath('Startup'))\Limitler.lnk"
-$auto = $menu.Items.Add('Windows ile başlat', $null, {
-  if (Test-Path $shortcut) { Remove-Item $shortcut }
-  else {
-    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
-    $link.TargetPath = "$env:SystemRoot\System32\conhost.exe"
-    $link.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\tepsi.ps1`""
-    $link.WorkingDirectory = $PSScriptRoot
-    $link.Save()
-  }
-  $auto.Checked = Test-Path $shortcut
-})
-$auto.Checked = Test-Path $shortcut
-[void]$menu.Items.Add('Çıkış', $null, { [Windows.Forms.Application]::Exit() })
+[void]$menu.Items.Add('Widget seç…', $null, { Start-Process "$(Split-Path $PSScriptRoot)\Widgy.exe" })
 $tray.ContextMenuStrip = $menu
 $tray.add_MouseClick({ if ($_.Button -eq 'Left') { $toggle.PerformClick() } })
 Set-Tray $null 'Limitler'
@@ -636,7 +633,8 @@ $minute = $null
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 250
 $timer.add_Tick({
-  if ($script:settings.on -and -not $script:widget -and $script:data -and (Get-Desktop) -ne [IntPtr]::Zero) { Show-Widget }
+  if (($quit -and $quit.WaitOne(0)) -or ($parent -and $parent.HasExited)) { [Windows.Forms.Application]::Exit(); return }
+  if ($script:settings.on -and -not $script:widget -and (Get-Desktop) -ne [IntPtr]::Zero) { Show-Widget }
   foreach ($name in @($signin.Keys)) {
     if ($signin[$name].HasExited) { $signin.Remove($name); $script:fresh += $name }
   }

@@ -1,10 +1,28 @@
-# Pinkie
+# Widgy
 
-Windows masaüstü için spiralli not defteri. C# ve WPF ile yazıldı; ek paket istemez, tek bir `Pinkie.exe` dosyasıdır.
+Windows için masaüstü widget'ları. Program açılınca seçim penceresi gelir: istediğin karta tıkla, widget hemen masaüstüne gelsin. Birden fazla seçebilirsin; yeniden tıklayınca gider. Seçimin hatırlanır.
 
-Sürüm: 0.1.0
+| Widget | Ne yapar |
+|---|---|
+| **Pinkie** | Spiralli not defteri |
+| **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 
-## Neler yapar
+Sürüm: 0.2.0
+
+Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye sağ tıklayıp **Widget seç…** ile açılır.
+
+## Kurulum
+
+64 bit Windows 10/11 ve internet bağlantısı yeter. Yönetici yetkisi gerekmez.
+
+1. [Widgy-Setup.exe](https://github.com/mew1010/Pinkie/releases/latest/download/Widgy-Setup.exe) dosyasını indirip açın.
+2. **Kur**'a basın. Windows uyarı verirse **Ek bilgi › Yine de çalıştır**'ı seçin.
+
+Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ekler ve Windows ile başlatır (seçim penceresinden kapatılır). Güncellemek için kurucuyu yeniden çalıştırın. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
+
+Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa Widgy onların yerine geçer: notların ve limit ayarların kalır, ikisi de seçili gelir. Eski `%LOCALAPPDATA%\LimitWidget` klasörü artık kullanılmaz, silebilirsin.
+
+## Pinkie
 
 - Her not sayfaları olan bir defterdir. Sayfa sol alt köşesinden çekilerek çevrilir ya da yırtılır; yırtılan kağıt ayrı bir not olur ve deftere geri takılabilir.
 - Dört yazı tipi, dört kalem rengi, fosforlu kalem, kalın, italik, altı çizili ve silgi.
@@ -22,18 +40,22 @@ Sürüm: 0.1.0
 | Kısayol | İş |
 |---|---|
 | `Ctrl+Alt+N` | Her yerden yeni defter |
-| `Ctrl+N` | Pinkie açıkken yeni defter |
+| `Ctrl+N` | Defter öndeyken yeni defter |
 | `Ctrl+F` | Notlarda ara |
 | `Ctrl+PageUp` / `Ctrl+PageDown` | Önceki / sonraki sayfa |
 
-## Kurulum
+## Limitler
 
-64 bit Windows 10/11 ve internet bağlantısı yeter. Yönetici yetkisi gerekmez.
+- 5 saatlik ve haftalık limitin yüzdesi, sıfırlanma saati ya da geri sayım, haftalıktan bugün harcanan.
+- Tempo çizgisi: limit süresine eşit yayılsa doluluğun şu an olacağı yer.
+- Son 7 günün grafiği.
+- Küçük mod: tek satır durur, fare üstüne gelince büyür.
+- %70, %90 ve sıfırlanma bildirimleri; saatin yanındaki simgede yüzde.
+- Kenarından çekerek boyutlandırma, saydamlık, hesap gizleme, otomatik yenileme aralığı (sağ tık menüsü).
 
-1. [Pinkie-Setup.exe](https://github.com/mew1010/Pinkie/releases/latest/download/Pinkie-Setup.exe) dosyasını indirip açın.
-2. **Kur**'a basın. Windows uyarı verirse **Ek bilgi › Yine de çalıştır**'ı seçin.
+Hesap eklemek için widget'ta **hesabı ekle** satırına tıkla. Gereken resmi komut satırı aracı (Claude Code, Antigravity CLI ya da Codex CLI) yoksa kendi sitesinden kurulur, sonra tarayıcıda giriş açılır. ChatGPT bölümü Codex limitini gösterir, sohbetteki mesaj limitini değil.
 
-Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Pinkie` içine kurar, Başlat menüsüne ekler ve Windows ile başlatır (çark menüsünden kapatılır). Güncellemek için kurucuyu yeniden çalıştırın. Kaldırmak için **Ayarlar › Uygulamalar › Pinkie › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
+Şifre ve token widget'tan geçmez; limitleri resmi araçlar okur. Ayarlar (`widget.json`) ve son 7 günün yüzdeleri (`gecmis.jsonl`) yalnızca kurulum klasöründeki `LimitWidget` içinde durur; Widgy kaldırılınca silinir.
 
 ## Derleme
 
@@ -43,7 +65,7 @@ Windows 10 ya da 11 yeter. Derleyici Windows'un içindeki .NET Framework 4 ile g
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File derle.ps1
 ```
 
-Betik `Pinkie.exe` dosyasını üretir, ardından kayıt ve yükleme testlerini çalıştırır. Sonunda `OK` yazar.
+Betik `Widgy.exe` dosyasını üretir, ardından kayıt ve yükleme testlerini çalıştırır. Sonunda `OK` yazar.
 
 ## Notlar nerede
 
@@ -58,10 +80,6 @@ Pinkie, notların salt okunur bir kopyasını SSH ile kendi Linux sunucuna gönd
 3. Not klasöründe `claude-esitleme.txt` dosyası oluştur, içine `kullanici@adres` yaz.
 
 Dosya yoksa hiçbir şey gönderilmez. MCP köprüsü bu depoda yok; `pinkie.py` içindeki `oku` ve `ekle` işlevlerini kendi köpründen çağırabilirsin.
-
-## LimitWidget
-
-Claude, Gemini ve ChatGPT (Codex) plan limitlerini masaüstünde gösteren ayrı bir widget: [LimitWidget](LimitWidget/README.md). Pinkie ile birlikte kurulmaz, kendi kurulum dosyası vardır.
 
 ## Lisans
 

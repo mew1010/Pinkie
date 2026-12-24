@@ -1,4 +1,4 @@
-﻿# Builds Pinkie.exe with the compiler that ships with Windows, then checks saving and loading.
+﻿# Builds Widgy.exe with the compiler that ships with Windows, then checks saving and loading.
 # -BuildOnly skips the checks (the installer uses it).
 param([switch]$BuildOnly)
 $ErrorActionPreference = 'Stop'
@@ -6,19 +6,19 @@ Set-Location -LiteralPath $PSScriptRoot
 $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 # A running exe cannot be overwritten, but it can be renamed.
 $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
-if (Test-Path Pinkie.exe) { Move-Item Pinkie.exe $old }
-& "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:pinkie.ico /resource:pinkie.ico /out:Pinkie.exe "/lib:$net\WPF" `
+if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
+& "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /out:Widgy.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs
+    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs
 if ($LASTEXITCODE) {
-    if (Test-Path $old) { Move-Item -Force $old Pinkie.exe }
+    if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'
 }
 Get-ChildItem eski-*.exe | ForEach-Object { try { [IO.File]::Delete($_.FullName) } catch {} }
 if ($BuildOnly) { return }
 
 # Load from bytes so the exe is not locked for the next build.
-$asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$PSScriptRoot\Pinkie.exe"))
+$asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$PSScriptRoot\Widgy.exe"))
 $depo = $asm.GetType('Depo')
 $dir = Join-Path $env:TEMP ('notlar-test-' + [guid]::NewGuid())
 New-Item -ItemType Directory $dir | Out-Null
