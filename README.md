@@ -7,7 +7,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Pinkie** | Spiralli not defteri |
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 
-Sürüm: 0.2.0
+Sürüm: 0.3.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye sağ tıklayıp **Widget seç…** ile açılır.
 
@@ -46,14 +46,15 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa Widgy onların yerine ge�
 
 ## Limitler
 
-- 5 saatlik ve haftalık limitin yüzdesi, sıfırlanma saati ya da geri sayım, haftalıktan bugün harcanan.
+- Ekranın kenarına yapışık küçük bir siyah nokta olarak durur; fare gelince açılır, gidince toplanır.
+- Hesap başına bir halka: en kısa limitin (5 saatlik) yüzdesi. Halkanın üstüne gelince 5 saatlik ve haftalık yüzde ile sıfırlanma saati yana açılır; halkaya tıklayınca açık kalır.
+- Alttaki dişli paneli açar: bütün limitler, son 7 gün, ayarlar.
+- Sürükleyince ekranın sağ ya da sol kenarına, istediğin yüksekliğe yapışır.
 - Tempo çizgisi: limit süresine eşit yayılsa doluluğun şu an olacağı yer.
-- Son 7 günün grafiği.
-- Küçük mod: tek satır durur, fare üstüne gelince büyür.
 - %70, %90 ve sıfırlanma bildirimleri; saatin yanındaki simgede yüzde.
-- Kenarından çekerek boyutlandırma, saydamlık, hesap gizleme, otomatik yenileme aralığı (sağ tık menüsü).
+- Ayarlar: boş dururken nokta ya da halkalar, yenileme aralığı, saat ya da geri sayım, boyut, saydamlık, hesap gizleme, bildirimler, hep üstte. Tam ekran oyun ve videoda gizlenir.
 
-Hesap eklemek için widget'ta **hesabı ekle** satırına tıkla. Gereken resmi komut satırı aracı (Claude Code, Antigravity CLI ya da Codex CLI) yoksa kendi sitesinden kurulur, sonra tarayıcıda giriş açılır. ChatGPT bölümü Codex limitini gösterir, sohbetteki mesaj limitini değil.
+Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut satırı aracı (Claude Code, Antigravity CLI ya da Codex CLI) yoksa kendi sitesinden kurulur, sonra tarayıcıda giriş açılır. ChatGPT bölümü Codex limitini gösterir, sohbetteki mesaj limitini değil.
 
 Şifre ve token widget'tan geçmez; limitleri resmi araçlar okur. Ayarlar (`widget.json`) ve son 7 günün yüzdeleri (`gecmis.jsonl`) yalnızca kurulum klasöründeki `LimitWidget` içinde durur; Widgy kaldırılınca silinir.
 

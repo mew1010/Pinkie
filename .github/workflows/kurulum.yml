@@ -73,7 +73,7 @@ jobs:
             if (-not $p.WaitForExit(300000)) { $p | Stop-Process -Force; throw 'kurulum bitmedi' }
             Get-Content "$env:LOCALAPPDATA\Widgy\setup.log" | Out-Host
             if ($p.ExitCode) { throw "kurulum: $($p.ExitCode)" }
-            foreach ($f in $exe, "$dir\install.ps1", "$dir\LimitWidget\tepsi.ps1", $link, $key) { if (-not (Test-Path $f)) { throw "eksik: $f" } }
+            foreach ($f in $exe, "$dir\install.ps1", "$dir\LimitWidget\yaz.ps1", $link, $key) { if (-not (Test-Path $f)) { throw "eksik: $f" } }
             Start-Sleep -Seconds 5
             $q = @(Get-Process Widgy)
             if ($q.Count -ne 1 -or $q[0].Path -ne $exe) { throw "çalışan Widgy: $($q.Count) $($q.Path)" }
@@ -85,33 +85,57 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $ad $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
           function Pencere($ad) { Bul $ae::RootElement 'Children' $ad }
           # Limitler'in sahibi masaüstüdür; UI Automation onu kök pencerelerin arasında göstermez
-          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);'
+          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
           function LimitPenceresi { [Win.Api]::IsWindowVisible([Win.Api]::FindWindow([NullString]::Value, 'Limitler')) }
           function Kart($ad) { (Bul (Pencere 'Widgy') 'Descendants' $ad).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
-          function Bekle($ne, $kosul) { foreach ($i in 1..60) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'hata'; Limitler | Format-List ProcessId, CommandLine | Out-Host; throw "olmadı: $ne" }
-          function Limitler { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { "$($_.CommandLine)".Contains("$dir\LimitWidget\tepsi.ps1") }) }
+          function Bekle($ne, $kosul) { foreach ($i in 1..60) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'hata'; throw "olmadı: $ne" }
+          # Limitler'e fare: x sağ kenardan, y durduğu yerden (ekranın %40'ı) uzaklık
+          function Fare($x, $y, [switch]$Tikla) {
+            $a = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+            foreach ($k in 1, 0) { [void][Win.Api]::SetCursorPos($a.Right - $x - $k, $a.Top + 0.4 * $a.Height + $y); Start-Sleep -Milliseconds 100 }
+            if ($Tikla) { foreach ($f in 2, 4) { [Win.Api]::mouse_event($f, 0, 0, 0, [UIntPtr]::Zero) } }
+            Start-Sleep -Milliseconds 1500
+          }
+          # Hesap yok; widget örnek okumayı gösterir
+          $bes = (Get-Date).AddHours(2).ToString('o'); $hafta = (Get-Date).AddDays(3).ToString('o')
+          [IO.File]::WriteAllText("$PWD\limit.json", '{"at":"' + (Get-Date).ToString('o') + '","claude":{"plan":"Claude Max 5x","limits":[{"window":"5h","model":null,"used":73,"reset":"' + $bes + '"},{"window":"weekly","model":null,"used":41,"reset":"' + $hafta + '","today":6.5,"days":[4,9,null,3,7,11,6.5]},{"window":"weekly","model":"Sonnet","used":12,"reset":"' + $hafta + '"}]},"gemini":{"limits":[{"window":"5h","model":null,"used":21,"reset":"' + $bes + '"},{"window":"weekly","model":null,"used":52,"reset":"' + $hafta + '","today":2,"days":[1,5,8,2,0,4,2]}]},"chatgpt":{"login":true,"missing":true}}')
+          $env:WIDGY_LIMIT_DENEME = "$PWD\limit.json"
 
           # Temiz kurulum: hiçbir şey seçili değil, seçim penceresi açık
           $null = Setup
           if (-not (Pencere 'Widgy')) { throw 'seçim penceresi yok' }
-          if ((Pencere 'Pinkie') -or (Limitler)) { throw 'seçilmemiş widget açıldı' }
+          if ((Pencere 'Pinkie') -or (LimitPenceresi)) { throw 'seçilmemiş widget açıldı' }
           Resim 'secim'
           (Kart 'Pinkie').Toggle(); Bekle 'defter açılsın' { Pencere 'Pinkie' }
           (Kart 'Limitler').Toggle(); Bekle 'limitler açılsın' { LimitPenceresi }
           Start-Sleep -Seconds 4; Resim 'ikisi'
           if ((Get-Content $secim) -join ',' -ne 'pinkie,limitler') { throw "seçim: $(Get-Content $secim)" }
-          # Hızlı kapat-aç: eski süreç kapanır, yenisi gelir
-          $eski = (Limitler).ProcessId
+          # Nokta, çubuk, bilgi kutusu, panel ve yeniden nokta
+          $limitAyar = "$dir\LimitWidget\widget.json"
+          Fare 30 -120; Resim 'claude'
+          Fare 30 -38; Resim 'gemini'
+          Fare 30 44; Resim 'hesapsiz'
+          Fare 35 138 -Tikla; Resim 'panel'
+          $a = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+          Fare 20 0; [Win.Api]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [Win.Api]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Resim 'ayarlar'
+          Fare 600 200; Start-Sleep 3; Resim 'nokta'
+          # Sürükleyince öteki kenara yapışır, yeri yazılır
+          Fare 5 0; Fare 30 -120
+          [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); foreach ($x in 200, 500, ($a.Width - 40)) { Fare $x 50 }; [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep 1; Resim 'solda'
+          if ((Get-Content $limitAyar -Raw | ConvertFrom-Json).side -ne 'left') { throw 'sürükleme kaydedilmedi' }
+          # Hızlı kapat-aç
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
-          Bekle 'limitler yeniden açılsın' { $l = @(Limitler); $l.Count -eq 1 -and $l[0].ProcessId -ne $eski -and (LimitPenceresi) }
+          Bekle 'limitler yeniden açılsın' { LimitPenceresi }
           (Pencere 'Pinkie').GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep -Milliseconds 300   # kapak kapanırken seçimden çıkar
           (Kart 'Pinkie').Toggle(); Bekle 'defter kapansın' { -not (Pencere 'Pinkie') }
-          (Kart 'Limitler').Toggle(); Bekle 'limitler kapansın' { -not (Limitler) }
+          (Kart 'Limitler').Toggle(); Bekle 'limitler kapansın' { -not (LimitPenceresi) }
           Not-Var
           (Kart 'Pinkie').Toggle(); Bekle 'defter geri gelsin' { Pencere 'Pinkie' }
           (Kart 'Limitler').Toggle(); Bekle 'limitler geri gelsin' { LimitPenceresi }
@@ -123,7 +147,7 @@ jobs:
           Remove-ItemProperty $run -Name Widgy
           $iki = @(Setup)[-1]; Not-Var
           if ($ilk -eq $iki) { throw 'eski Widgy kapanmadı' }
-          Bekle 'güncellemeden sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (LimitPenceresi) -and @(Limitler).Count -eq 1 }
+          Bekle 'güncellemeden sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (LimitPenceresi) }
           if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç ayarı geri açıldı' }
 
           # İndirilemezse kurulu olan yerinde ve açık kalır
@@ -140,7 +164,7 @@ jobs:
             if ($LASTEXITCODE) { throw "kaldırma: $LASTEXITCODE" }
             foreach ($f in $dir, $key, $link, $secim) { if (Test-Path $f) { throw "kaldı: $f" } }
             if (Get-Process Widgy -ErrorAction SilentlyContinue) { throw 'Widgy açık kaldı' }
-            Bekle 'limitler kaldırınca kapansın' { -not (Limitler) }
+            Bekle 'limitler kaldırınca kapansın' { -not (LimitPenceresi) }
             if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç kaydı kaldı' }
             Not-Var
           }

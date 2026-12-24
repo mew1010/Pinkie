@@ -1,9 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -36,7 +34,7 @@ public partial class Uygulama
         {
             return widgetlar ?? (widgetlar = new List<Widget> {
                 new Widget { Kod = "pinkie", Ad = "Pinkie", Aciklama = "Spiralli not defteri", Resim = SecimPenceresi.DefterResmi, Acik = () => PinkieAcik, Ac = PinkieAc, Kapat = PinkieKapat },
-                new Widget { Kod = "limitler", Ad = "Limitler", Aciklama = "Claude, Gemini ve ChatGPT limitlerin", Resim = SecimPenceresi.LimitResmi, Acik = () => limitAcik, Ac = LimitAc, Kapat = LimitKapat }
+                new Widget { Kod = "limitler", Ad = "Limitler", Aciklama = "Claude, Gemini ve ChatGPT limitlerin", Resim = SecimPenceresi.LimitResmi, Acik = () => limit != null, Ac = LimitAc, Kapat = LimitKapat }
             });
         }
     }
@@ -147,48 +145,33 @@ public partial class Uygulama
         Kaydet();
     }
 
-    // ---- Limitler: LimitWidget\tepsi.ps1 ayrı bir PowerShell sürecinde çalışır ----
+    // ---- Limitler (Limitler.cs) ----
 
-    // limitAcik: istenen durum. Kapanmakta olan süreç bitmeden yeniden istenirse yenisi onun ardından başlar.
-    bool limitAcik, limitKapaniyor;
-    Process limit;
-    readonly EventWaitHandle limitIsareti = new EventWaitHandle(false, EventResetMode.ManualReset, "Local\\WidgyLimitKapat");
+    LimitWidget limit;
 
     void LimitAc()
     {
-        if (limit == null)
+        limit = new LimitWidget(SecimAc);
+        limit.Closed += (s, e) =>
         {
-            string betik = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "LimitWidget", "tepsi.ps1");
-            if (!File.Exists(betik)) throw new FileNotFoundException("Limitler widget'ının dosyası eksik:\n" + betik + "\n\nWidgy'yi yeniden kur.");
-            limitIsareti.Reset();
-            limitKapaniyor = false;
-            var p = new Process { EnableRaisingEvents = true, StartInfo = new ProcessStartInfo("powershell.exe",
-                "-NoProfile -STA -ExecutionPolicy Bypass -File \"" + betik + "\" -Widgy " + Process.GetCurrentProcess().Id)
-                { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory } };
-            p.Exited += (s, e) => Dispatcher.BeginInvoke(new Action(LimitBitti));
-            p.Start();
-            limit = p;
-        }
-        limitAcik = true;
+            if (s != limit || limit.Istenerek || Kapaniyor) return;
+            // Explorer yeniden başladı: masaüstü gelince yeniden aç.
+            var bekle = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            bekle.Tick += (x, y) =>
+            {
+                if (s != limit || Kapaniyor) bekle.Stop();
+                else if (LimitWidget.Masaustu() != IntPtr.Zero) { bekle.Stop(); LimitAc(); }
+            };
+            bekle.Start();
+        };
+        limit.Show();
     }
 
     void LimitKapat()
     {
-        limitAcik = false;
-        limitKapaniyor = true;
-        limitIsareti.Set();
-    }
-
-    void LimitBitti()
-    {
-        if (limit != null) limit.Dispose();
+        var l = limit;
         limit = null;
-        if (Kapaniyor || !limitAcik) return;
-        if (limitKapaniyor) { Dene(LimitAc); return; }
-        // Seçim dosyasına dokunulmaz: Windows kapanırken de buraya gelinir.
-        limitAcik = false;
-        if (secim != null) secim.Yenile();
-        tepsi.ShowBalloonTip(10000, "Limitler widget'ı kapandı", "Yeniden açmak için Widget seç penceresinden seç.", WF.ToolTipIcon.Warning);
+        if (l != null) l.Kapat();
     }
 }
 
@@ -298,15 +281,16 @@ public class SecimPenceresi : Window
 
     public const string LimitResmi = @"
 <Canvas Width='200' Height='120'>
-  <Border Canvas.Left='24' Canvas.Top='8' Width='152' Height='104' CornerRadius='12' Background='#0E0E0E'/>
-  <Ellipse Canvas.Left='38' Canvas.Top='22' Width='10' Height='10' Fill='#D97757'/>
-  <Border Canvas.Left='56' Canvas.Top='23' Width='106' Height='8' CornerRadius='4' Background='#3A3A3A'/>
-  <Border Canvas.Left='56' Canvas.Top='23' Width='66' Height='8' CornerRadius='4' Background='White'/>
-  <Ellipse Canvas.Left='38' Canvas.Top='54' Width='10' Height='10' Fill='#6EA8FF'/>
-  <Border Canvas.Left='56' Canvas.Top='55' Width='106' Height='8' CornerRadius='4' Background='#3A3A3A'/>
-  <Border Canvas.Left='56' Canvas.Top='55' Width='30' Height='8' CornerRadius='4' Background='White'/>
-  <Ellipse Canvas.Left='38' Canvas.Top='86' Width='10' Height='10' Fill='#2FBF94'/>
-  <Border Canvas.Left='56' Canvas.Top='87' Width='106' Height='8' CornerRadius='4' Background='#3A3A3A'/>
-  <Border Canvas.Left='56' Canvas.Top='87' Width='84' Height='8' CornerRadius='4' Background='#F5A13B'/>
+  <Path Data='M190,0A12,12 0 0 1 178,8H158A16,16 0 0 0 142,24V30A10,10 0 0 1 132,40H50A12,12 0 0 0 38,52V72A12,12 0 0 0 50,84H132A10,10 0 0 1 142,94V98A14,14 0 0 0 156,112H178A12,12 0 0 1 190,120Z' Fill='Black'/>
+  <Border Canvas.Left='52' Canvas.Top='51' Width='36' Height='9' CornerRadius='4.5' Background='White'/>
+  <Border Canvas.Left='52' Canvas.Top='67' Width='22' Height='5' CornerRadius='2.5' Background='#77777C'/>
+  <Border Canvas.Left='98' Canvas.Top='51' Width='28' Height='9' CornerRadius='4.5' Background='White'/>
+  <Border Canvas.Left='98' Canvas.Top='67' Width='22' Height='5' CornerRadius='2.5' Background='#77777C'/>
+  <Ellipse Canvas.Left='150' Canvas.Top='17' Width='24' Height='24' Stroke='#333336' StrokeThickness='4'/>
+  <Path Data='M162,19A10,10 0 0 1 172,29' Stroke='#D97757' StrokeThickness='4' StrokeStartLineCap='Round' StrokeEndLineCap='Round'/>
+  <Ellipse Canvas.Left='150' Canvas.Top='49' Width='24' Height='24' Stroke='#333336' StrokeThickness='4'/>
+  <Path Data='M162,51A10,10 0 1 1 152,61' Stroke='#6EA8FF' StrokeThickness='4' StrokeStartLineCap='Round' StrokeEndLineCap='Round'/>
+  <Ellipse Canvas.Left='150' Canvas.Top='81' Width='24' Height='24' Stroke='#333336' StrokeThickness='4'/>
+  <Path Data='M162,83A10,10 0 0 1 162,103' Stroke='#2FBF94' StrokeThickness='4' StrokeStartLineCap='Round' StrokeEndLineCap='Round'/>
 </Canvas>";
 }

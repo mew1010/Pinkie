@@ -53,7 +53,7 @@ try {
         # Önce exe: silinemezse bu betik yerinde kalsın ki "Kaldır" yeniden denenebilsin.
         Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $exe) { throw "$exe silinemedi" }
-        $files = @($startMenu, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt") + ('oku.ps1', 'giris.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
+        $files = @($startMenu, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt") + ('oku.ps1', 'giris.ps1', 'yaz.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
         Remove-Item -LiteralPath $files -Force -ErrorAction SilentlyContinue
         foreach ($d in $limit, $dir, $data) { try { [IO.Directory]::Delete($d) } catch { } }   # yalnız boşsa silinir
         if ((Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue).Widgy) { Remove-ItemProperty -Path $runKey -Name Widgy }
@@ -96,7 +96,8 @@ try {
             throw
         }
     }
-    foreach ($f in 'oku.ps1', 'giris.ps1', 'tepsi.ps1') { Copy-Item -LiteralPath "$source\LimitWidget\$f" -Destination $limit -Force }
+    foreach ($f in 'oku.ps1', 'giris.ps1', 'yaz.ps1') { Copy-Item -LiteralPath "$source\LimitWidget\$f" -Destination $limit -Force }
+    Remove-Item -LiteralPath "$limit\tepsi.ps1" -Force -ErrorAction SilentlyContinue   # 0.2.0'dan kalma
 
     # Eski LimitWidget: ayarları ve geçmişi alınır, kendisi kapatılır ve artık Windows ile açılmaz. Klasörü yerinde kalır.
     if ($oldLimit) {

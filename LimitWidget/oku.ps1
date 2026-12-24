@@ -1,4 +1,4 @@
-﻿# Claude, Gemini ve ChatGPT (Codex) plan limitlerini okur. tepsi.ps1, giris.ps1 ve test.ps1 bu dosyayı içine alır.
+﻿# Claude, Gemini ve ChatGPT (Codex) plan limitlerini okur. yaz.ps1, giris.ps1 ve test.ps1 bu dosyayı içine alır.
 $ErrorActionPreference = 'Stop'
 $accounts = 'Claude', 'Gemini', 'ChatGPT'
 

@@ -52,6 +52,9 @@ try {
   Add-History $data
   Assert-Equal $data.claude.limits[0].today 2.5
   Assert-Equal $data.claude.limits[0].days[6] 2.5
+  # yaz.ps1 gibi: dizi {value, Count} değil, düz dizi yazılmalı.
+  Remove-TypeData System.Array -ErrorAction Ignore
+  Assert-Equal (($data | ConvertTo-Json -Depth 6 -Compress) -match '"limits":\[\{.*"days":\[null,.*2\.5\]') True
   $lines = [IO.File]::ReadAllLines($historyFile)
   Assert-Equal $lines.Count 2
   Assert-Equal ($lines[1] | ConvertFrom-Json).'claude weekly' 12.5

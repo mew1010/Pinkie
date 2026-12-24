@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.2.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.3.0")]
 
 [DataContract]
 public class Sayfa
@@ -2267,6 +2267,18 @@ public class SagTik
         GetWindowRect(p, out k);
         var e = WF.Screen.FromHandle(p).Bounds;
         return k.Sol == e.Left && k.Ust == e.Top && k.Sag == e.Right && k.Alt == e.Bottom;
+    }
+
+    // Öndeki pencere bütün ekranı kaplıyor mu; masaüstü ve kendi pencerelerimiz sayılmaz.
+    public static bool OndekiTamEkran()
+    {
+        var p = GetForegroundWindow();
+        uint surec;
+        GetWindowThreadProcessId(p, out surec);
+        if (p == IntPtr.Zero || surec == Process.GetCurrentProcess().Id || !TamEkran(p)) return false;
+        var ad = new System.Text.StringBuilder(256);
+        GetClassName(p, ad, ad.Capacity);
+        return ad.ToString() != "Progman" && ad.ToString() != "WorkerW";
     }
 
     static DataObject PanoYedegi()

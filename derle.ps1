@@ -9,7 +9,7 @@ $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
 if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
 & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /out:Widgy.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs
+    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'
@@ -168,5 +168,11 @@ try {
     $c = New-Object ($asm.GetType('Cikartma')); $c.Tur = 5; $c.X = 12.5; $n.Cikartmalar.Add($c); $n.Git(1); $n.Git(0)
     if ($n.BosSayfa -or $n.Cikartmalar[0].X -ne 12.5) { throw 'Sticker lost' }
     $n.Git(1); if ($n.Cikartmalar -or -not $n.Onceki[0].Cikartmalar) { throw 'Sticker on the wrong page' }
+    # Limit widget: alerts on crossing 70/90 and on reset; reader output with nulls is understood.
+    $lw = $asm.GetType('LimitWidget')
+    $got = (@(60, 72), @(72, 80), @(80, 100), @(100, 3), @(3, 95) | ForEach-Object { $lw::Haber($_[0], $_[1]) }) -join ','
+    if ($got -ne '70,0,90,-1,90') { throw "Limit alerts failed: $got" }
+    $v = $lw::Coz([Text.Encoding]::UTF8.GetBytes('{"at":"2026-12-24T10:00:00+03:00","claude":{"plan":"Claude Max","limits":[{"window":"weekly","model":null,"used":9,"reset":null,"today":1.5,"days":[null,2,0,null,1,3,1.5]},{"window":"5h","model":null,"used":34.5,"reset":"2026-12-24T12:00:00+03:00","today":null}]},"gemini":{"login":true,"missing":true},"chatgpt":null}'))
+    if ($v.Claude.Asil.Dolu -ne 34.5 -or -not $v.Claude.Asil.Biter -or $v.Claude.Genel('weekly').Gunler.Count -ne 7 -or -not $v.Gemini.Eklenmemis -or $v.ChatGPT) { throw 'Limit data failed' }
     'OK'
 } finally { [IO.Directory]::Delete($dir, $true) }
