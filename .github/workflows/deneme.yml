@@ -1,0 +1,14 @@
+name: Deneme
+on: { push: { paths: ['deneme/**'] } }
+jobs:
+  d:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize -ErrorAction SilentlyContinue).EnableTransparency
+          Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize EnableTransparency 1 -Type DWord
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /out:cam.exe deneme\cam.cs
+          .\cam.exe
+          Write-Host "RESIM cam $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\cam.jpg")))"
