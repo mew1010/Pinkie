@@ -16,7 +16,9 @@ class Calar
         var d = k.SystemMediaTransportControls;
         d.IsEnabled = d.IsPlayEnabled = d.IsPauseEnabled = d.IsNextEnabled = true;
         d.IsPreviousEnabled = false;
-        var kapak = RandomAccessStreamReference.CreateFromFile(StorageFile.GetFileFromPathAsync(a[0]).AsTask().Result);
+        var dosya = StorageFile.GetFileFromPathAsync(a[0]);
+        while (dosya.Status == Windows.Foundation.AsyncStatus.Started) Thread.Sleep(10);
+        var kapak = RandomAccessStreamReference.CreateFromFile(dosya.GetResults());
         int no = 1;
         Action yaz = () =>
         {

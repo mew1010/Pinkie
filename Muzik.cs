@@ -103,7 +103,7 @@ public class MuzikWidget : Window
     async void Baglan()
     {
         Yonetici y;
-        try { y = await Yonetici.RequestAsync(); }
+        try { y = await Bekle(Yonetici.RequestAsync()); }
         catch (Exception) { Yaz("Müzik bilgisi okunamadı", "Windows'un medya denetimi yanıt vermiyor", null, null); return; }
         if (kapandi) return;
         yonetici = y;
@@ -152,15 +152,16 @@ public class MuzikWidget : Window
         {
             if (o != null)
             {
-                var b = await o.TryGetMediaPropertiesAsync();
+                var b = await Bekle(o.TryGetMediaPropertiesAsync());
                 ad = string.IsNullOrWhiteSpace(b.Title) ? "Adı bilinmeyen parça" : b.Title;
                 kim = b.Artist;
                 if (b.Thumbnail != null)
-                    using (var akis = await b.Thumbnail.OpenReadAsync())
-                    using (var s = akis.AsStreamForRead())
+                    using (var akis = await Bekle(b.Thumbnail.OpenReadAsync()))
+                    using (var okuyucu = new Windows.Storage.Streams.DataReader(akis))
                     {
-                        resim = new MemoryStream();
-                        await s.CopyToAsync(resim);
+                        var ham = new byte[await Bekle(okuyucu.LoadAsync((uint)akis.Size))];
+                        okuyucu.ReadBytes(ham);
+                        resim = new MemoryStream(ham);
                     }
             }
         }
@@ -225,8 +226,16 @@ public class MuzikWidget : Window
     async void Komut(Func<Oturum, Windows.Foundation.IAsyncOperation<bool>> is_)
     {
         if (oturum == null) return;
-        try { await is_(oturum); }
+        try { await Bekle(is_(oturum)); }
         catch (Exception) { } // Oynatıcı kapandı; oturum olayı kartı yeniler.
+    }
+
+    // Windows'un içindeki derleyici, Windows işlemlerini doğrudan await edemiyor.
+    static Task<T> Bekle<T>(Windows.Foundation.IAsyncOperation<T> islem)
+    {
+        var t = new TaskCompletionSource<T>();
+        islem.Completed = (i, durum) => { try { t.SetResult(i.GetResults()); } catch (Exception h) { t.SetException(h); } };
+        return t.Task;
     }
 
     const string govde = @"
