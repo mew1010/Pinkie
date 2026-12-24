@@ -105,11 +105,15 @@ try {
             Where-Object { $_.CommandLine -and $_.CommandLine.Contains("$oldLimit\tepsi.ps1") } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         foreach ($f in 'widget.json', 'gecmis.jsonl') {
-            if ((Test-Path -LiteralPath "$oldLimit\$f") -and -not (Test-Path -LiteralPath "$limit\$f")) { Copy-Item -LiteralPath "$oldLimit\$f" -Destination $limit }
+            $from = Get-Item -LiteralPath "$oldLimit\$f" -Force -ErrorAction SilentlyContinue
+            $to = Get-Item -LiteralPath "$limit\$f" -Force -ErrorAction SilentlyContinue
+            if ($from -and (-not $to -or $from.LastWriteTime -gt $to.LastWriteTime)) { Copy-Item -LiteralPath $from.FullName -Destination $limit -Force }   # en son kullanılan kalır
         }
         if ((Test-Path -LiteralPath "$oldLimit\.git") -or (Test-Path -LiteralPath "$(Split-Path $oldLimit)\.git")) { continue }   # kaynak kod deposu, kurulum değil
         # Yalnız kendi dosyaları; klasörde başka bir şey varsa o ve klasör kalır.
-        $files = 'oku.ps1', 'giris.ps1', 'test.ps1', 'paketle.ps1', 'baslat.cmd', 'README.md', '.gitignore', 'LimitWidget-Kur.cmd', 'widget.json', 'gecmis.jsonl', 'gecmis.jsonl.tmp', 'tepsi.ps1' | ForEach-Object { "$oldLimit\$_" }
+        $names = 'oku.ps1', 'giris.ps1', 'baslat.cmd', 'widget.json', 'gecmis.jsonl', 'gecmis.jsonl.tmp', 'tepsi.ps1'
+        if ($oldLimit -eq (Join-Path $local 'LimitWidget')) { $names += 'test.ps1', 'paketle.ps1', 'README.md', '.gitignore', 'LimitWidget-Kur.cmd' }   # depodan elle kopyalanmışsa
+        $files = $names | ForEach-Object { "$oldLimit\$_" }
         for ($i = 1; $i -le 10; $i++) {   # kapanan süreç dosyayı kısa süre tutabilir
             Remove-Item -LiteralPath $files -Force -ErrorAction SilentlyContinue
             if (-not @($files | Where-Object { Test-Path -LiteralPath $_ })) { break }
