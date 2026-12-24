@@ -14,7 +14,7 @@ using System.Windows.Forms;
 
 static class Setup
 {
-    const string ScriptUrl = "https://raw.githubusercontent.com/mew1010/Pinkie/main/kurulum/install.ps1";
+    const string ScriptUrl = "https://raw.githubusercontent.com/mew1010/Widgy/main/kurulum/install.ps1";
 
     [STAThread]
     static int Main(string[] args)

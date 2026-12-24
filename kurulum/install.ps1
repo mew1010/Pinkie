@@ -20,7 +20,7 @@ $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Widgy
 $oldPinkie = Join-Path $local 'Programs\Pinkie'
 $oldPinkieKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pinkie'
 $oldLimitLink = Join-Path ([Environment]::GetFolderPath('Startup')) 'Limitler.lnk'
-$repo = 'https://github.com/mew1010/Pinkie'
+$repo = 'https://github.com/mew1010/Widgy'
 $branch = if ($env:WIDGY_BRANCH) { $env:WIDGY_BRANCH } else { 'main' }   # yalnız deneme için
 
 # Zorla kapatılmaz: yazılmakta olan not kaybolmasın. Başka klasörden açılmış kopya da kapanır, çünkü aynı anda tek Widgy çalışır. Eski Pinkie de aynı işareti dinler.

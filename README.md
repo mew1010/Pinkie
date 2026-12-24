@@ -15,7 +15,7 @@ Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındak
 
 64 bit Windows 10/11 ve internet bağlantısı yeter. Yönetici yetkisi gerekmez.
 
-1. [Widgy-Setup.exe](https://github.com/mew1010/Pinkie/releases/latest/download/Widgy-Setup.exe) dosyasını indirip açın.
+1. [Widgy-Setup.exe](https://github.com/mew1010/Widgy/releases/latest/download/Widgy-Setup.exe) dosyasını indirip açın.
 2. **Kur**'a basın. Windows uyarı verirse **Ek bilgi › Yine de çalıştır**'ı seçin.
 
 Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ekler ve Windows ile başlatır (seçim penceresinden kapatılır). Güncellemek için kurucuyu yeniden çalıştırın. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
