@@ -283,13 +283,14 @@ public partial class LimitWidget : Window
         LocationChanged += (s, e) => CamYerlestir();
         kKart.LayoutUpdated += (s, e) => { if (Klasik) CamYerlestir(); };
 
-        MouseEnter += (s, e) => { ayrilma.Stop(); yakin = true; if (Klasik) { KlasikAc(true); return; } if (durum == Durum.Kapali) Gec(Durum.Cubuk); else Hedefle(); };
+        MouseEnter += (s, e) => { ayrilma.Stop(); if (!yakin) { yakin = true; Seviye(); } if (Klasik) { KlasikAc(true); return; } if (durum == Durum.Kapali) Gec(Durum.Cubuk); else Hedefle(); };
         MouseLeave += (s, e) => { ayrilma.Stop(); ayrilma.Interval = TimeSpan.FromMilliseconds(DateTime.Now < gecisSonu ? 4000 : durum == Durum.Panel ? 1500 : 900); ayrilma.Start(); };
         ayrilma.Tick += (s, e) =>
         {
             ayrilma.Stop();
             if (IsMouseOver || tutulan != null) return;
             yakin = false;
+            Seviye();
             if (Klasik) { KlasikAc(false); return; }
             uzerinde = -1;
             Gec(ayar.Halkalar == true || igne >= 0 ? Durum.Cubuk : Durum.Kapali);
@@ -358,11 +359,12 @@ public partial class LimitWidget : Window
 
     void Degistir(Action is_) { is_(); Kaydet(); Seviye(); Yerlestir(); Yenile(); }
 
-    // Hep üstte kapalıysa en alta: masaüstünde dursun, pencerelerin üstüne çıkmasın. Panel açıkken yine de görünür.
+    // Hep üstte kapalıysa en alta: masaüstünde dursun, pencerelerin üstüne çıkmasın. Fare üstündeyken ya da panel açıkken öne gelir.
     void Seviye()
     {
-        Topmost = ayar.Ustte == true || durum == Durum.Panel || Klasik && kAcik && (kOnde || kSayfa != Sayfa.Limitler);
-        if (!Topmost) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(1), 0, 0, 0, 0, 0x13);
+        Topmost = ayar.Ustte == true || yakin || durum == Durum.Panel || Klasik && kAcik && (kOnde || kSayfa != Sayfa.Limitler);
+        // Öteki hep üstte pencereler de kutuyu örtmesin diye fare gelince onların da önüne geçer.
+        if (!Topmost || yakin) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(Topmost ? -1 : 1), 0, 0, 0, 0, 0x13);
     }
 
     // ---- Yer ----

@@ -96,7 +96,7 @@ jobs:
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
           function Pencere($ad) { Bul $ae::RootElement 'Children' $ad }
           # Limitler'in sahibi masaüstüdür; UI Automation onu kök pencerelerin arasında göstermez
-          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
+          Add-Type -Namespace Win -Name Api -ReferencedAssemblies System.Drawing.Primitives -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(System.Drawing.Point p); [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint f); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
           function LimitPenceresi { [Win.Api]::IsWindowVisible([Win.Api]::FindWindow([NullString]::Value, 'Limitler')) }
           function Kart($ad) { (Bul (Pencere 'Widgy') 'Descendants' $ad).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
           function Bekle($ne, $kosul) { foreach ($i in 1..60) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'hata'; throw "olmadı: $ne" }
@@ -152,6 +152,8 @@ jobs:
           $orta = $a.Width / 2
           Fare ($orta - 91) ($ust + 423) -Tikla
           if ((Ayar).notify -ne $false) { throw 'bildirim anahtarı kapatmadı' }
+          Fare ($orta - 91) ($ust + 457) -Tikla
+          if ((Ayar).above -ne $false) { throw 'hep üstte kapanmadı' }
           Fare ($orta + 8) ($ust + 125) -Tikla; Resim 'siyah'
           if ((Ayar).background -ne 'black') { throw 'zemin değişmedi' }
           Fare ($orta - 92) ($ust + 125) -Tikla
@@ -164,6 +166,12 @@ jobs:
           if (@((Ayar).hidden) -notcontains 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }
           # Eski görünüm: panelden seçilir, kart küçülür ve büyür
           Fare ($orta + 58) ($ust + 35); Resim 'ikili'
+          # Hep üstte kapalı: kutu fare varken seçim penceresinin önünde, fare gidince arkasında
+          function Ustteki { [Win.Api]::GetAncestor([Win.Api]::WindowFromPoint((New-Object Drawing.Point ([int]($a.Right - $orta - 26)), ($a.Top + 170))), 2) -eq [Win.Api]::FindWindow([NullString]::Value, 'Limitler') }
+          function Onde { ([Win.Api]::GetWindowLong([Win.Api]::FindWindow([NullString]::Value, 'Limitler'), -20) -band 8) -ne 0 }
+          if (-not (Ustteki) -or -not (Onde)) { throw 'bilgi kutusu pencerenin arkasında' }
+          Fare 600 550; Start-Sleep 2
+          if (Onde) { throw 'fare gidince arkaya dönmedi' }
           Fare ($orta - 86) ($ust + 35) -Tikla; Fare ($orta - 94) ($ust + 91) -Tikla; Resim 'eskiayar'
           if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
           Fare 600 550; Start-Sleep 5; Resim 'eskikucuk'
