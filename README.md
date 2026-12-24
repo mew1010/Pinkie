@@ -47,10 +47,12 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 ## Limitler
 
 - Ekranın kenarına yapışık siyah bir çubuk olarak durur. İstersen fare yokken küçük bir noktaya toplanır (Ayarlar › Fare yokken › Nokta).
-- Hesap başına bir halka: en kısa limitin (5 saatlik) yüzdesi. Halkanın üstüne gelince 5 saatlik ve haftalık yüzde ile sıfırlanma saati açılır; halkaya tıklayınca açık kalır.
-- Alttaki dişli paneli açar: bütün limitler, son 7 gün, ayarlar.
+- Hesap başına iki halka: içte 5 saatlik, dışta ince gri haftalık limit. Halkanın üstüne gelince yüzdeler sıfırlanma saatleriyle açılır; açılan kutuya tıklayınca açık kalır, halkaya tıklayınca limitler yenilenir.
+- Kullanmadığın hesabı halkasındaki çarpıyla gizle; Ayarlar › Hesaplar'dan geri gelir.
+- Alttaki dişli paneli açar: son 7 gün ve ayarlar.
+- Ayarlar › Görünüm › **Eski**: masaüstünde istediğin yerde duran, çubuklu kart. Fare yokken tek satıra küçülür.
 - Sürükleyince ekranın sağ, sol ya da üst kenarında istediğin yere yapışır.
-- Tempo çizgisi: limit süresine eşit yayılsa doluluğun şu an olacağı yer.
+- Tempo çizgisi (eski görünümde): limit süresine eşit yayılsa doluluğun şu an olacağı yer.
 - %70, %90 ve sıfırlanma bildirimleri; saatin yanındaki simgede yüzde.
 - Ayarlar: boş dururken nokta ya da halkalar, yenileme aralığı, saat ya da geri sayım, boyut, saydamlık, hesap gizleme, bildirimler, hep üstte. Tam ekran oyun ve videoda gizlenir.
 

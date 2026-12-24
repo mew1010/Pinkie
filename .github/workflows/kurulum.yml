@@ -91,6 +91,7 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $($ad -replace '-') $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
@@ -125,10 +126,11 @@ jobs:
           if ((Get-Content $secim) -join ',' -ne 'pinkie,limitler') { throw "seçim: $(Get-Content $secim)" }
           # Nokta, çubuk, bilgi kutusu, panel ve yeniden nokta
           $limitAyar = "$dir\LimitWidget\widget.json"
-          Fare 5 0; Fare 30 -120; Resim 'claude'
-          Fare 30 -38; Resim 'gemini'
-          Fare 30 44; Resim 'hesapsiz'
-          Fare 35 138 -Tikla; Resim 'panel'
+          Fare 5 0; Fare 30 -125; Resim 'claude'
+          Fare 30 -30; Resim 'gemini'
+          Fare 30 68; Resim 'hesapsiz'
+          Fare 35 129; Start-Sleep 2; Resim 'disliye'   # çubukla dişli arasında durunca kapanmamalı
+          Fare 35 159 -Tikla; Resim 'panel'
           $a = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
           Fare 600 200; Start-Sleep 3; Fare 5 0; [Win.Api]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [Win.Api]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Resim 'ayarlar'
           Fare 600 200; Start-Sleep 3; Resim 'nokta'
@@ -147,6 +149,17 @@ jobs:
           Fare ($a.Width / 2) ($ust + 30); Resim 'ustte'
           if ((Get-Content $limitAyar -Raw | ConvertFrom-Json).side -ne 'top') { throw 'üst kenar kaydedilmedi' }
           Fare ($a.Width / 2 - 114) ($ust + 35) -Tikla; Resim 'ustpanel'
+          function Ayar { Get-Content $limitAyar -Raw | ConvertFrom-Json }
+          $orta = $a.Width / 2
+          Fare ($orta + 188) ($ust + 25) -Tikla; Resim 'ustsonra'
+          Fare ($orta - 62) ($ust + 13) -Tikla; Resim 'carpi'
+          if ((Ayar).hidden -ne 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }
+          # Eski görünüm: panelden seçilir, kart küçülür ve büyür
+          Fare ($orta - 114) ($ust + 35) -Tikla; Fare ($orta - 47) ($ust + 84) -Tikla; Resim 'eskiayar'
+          if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
+          Fare 600 550; Start-Sleep 5; Resim 'eskikucuk'
+          Fare 60 ($ust + 38); Resim 'eskibuyuk'
+          Fare 600 550; Start-Sleep 2
           # Hızlı kapat-aç
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
           Bekle 'limitler yeniden açılsın' { LimitPenceresi }
