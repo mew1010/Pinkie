@@ -1,5 +1,6 @@
 *.exe
 *.json
+!surum.json
 *.tmp
 Resimler/
 claude-esitleme.txt

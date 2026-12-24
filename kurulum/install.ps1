@@ -3,7 +3,8 @@
 #   Widgy-Setup.exe bunu indirip çalıştırır; elle: powershell -ExecutionPolicy Bypass -File kurulum\install.ps1
 #   -Uninstall  kaldırır (Ayarlar > Uygulamalar'daki "Kaldır" bunu çağırır)
 # Kaynak GitHub'dan iner, Windows'un içindeki derleyiciyle derlenir, %LOCALAPPDATA%\Programs\Widgy içine konur.
-param([switch]$Uninstall)
+#   -Sessiz     Widgy'nin içindeki güncelleyici kullanır: pencere ve soru yok, adımlar ve hata guncelleme.txt'ye yazılır
+param([switch]$Uninstall, [switch]$Sessiz)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Windows PowerShell 5.1'de ilerleme çubuğu indirmeyi çok yavaşlatır
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -13,6 +14,8 @@ $dir = Join-Path $local 'Programs\Widgy'
 $exe = Join-Path $dir 'Widgy.exe'
 $limit = Join-Path $dir 'LimitWidget'
 $data = Join-Path $local 'Widgy'
+$desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Widgy.lnk'
+$progress = Join-Path $data 'guncelleme.txt'
 $startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Widgy.lnk'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Widgy'
@@ -22,6 +25,11 @@ $oldPinkieKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Pinki
 $oldLimitLink = Join-Path ([Environment]::GetFolderPath('Startup')) 'Limitler.lnk'
 $repo = 'https://github.com/mew1010/Widgy'
 $branch = if ($env:WIDGY_BRANCH) { $env:WIDGY_BRANCH } else { 'main' }   # yalnız deneme için
+
+function Write-Step($text) {
+    Write-Host $text
+    if ($Sessiz) { try { [IO.File]::WriteAllText($progress, $text) } catch { } }   # Widgy o an okuyor olabilir
+}
 
 # Zorla kapatılmaz: yazılmakta olan not kaybolmasın. Başka klasörden açılmış kopya da kapanır, çünkü aynı anda tek Widgy çalışır. Eski Pinkie de aynı işareti dinler.
 function Stop-Widgy {
@@ -53,7 +61,7 @@ try {
         # Önce exe: silinemezse bu betik yerinde kalsın ki "Kaldır" yeniden denenebilsin.
         Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath $exe) { throw "$exe silinemedi" }
-        $files = @($startMenu, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt") + ('oku.ps1', 'giris.ps1', 'yaz.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
+        $files = @($startMenu, $desktop, $progress, "$dir\install.ps1", "$data\setup.log", "$data\secim.txt") + ('oku.ps1', 'giris.ps1', 'yaz.ps1', 'tepsi.ps1', 'widget.json', 'gecmis.jsonl' | ForEach-Object { "$limit\$_" })
         Remove-Item -LiteralPath $files -Force -ErrorAction SilentlyContinue
         foreach ($d in $limit, $dir, $data) { try { [IO.Directory]::Delete($d) } catch { } }   # yalnız boşsa silinir
         if ((Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue).Widgy) { Remove-ItemProperty -Path $runKey -Name Widgy }
@@ -68,12 +76,12 @@ try {
     $work = Join-Path $local ('Temp\widgy-kurulum-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force $work | Out-Null
 
-    Write-Host 'Widgy indiriliyor...'
+    Write-Step 'Widgy indiriliyor...'
     Invoke-WebRequest "$repo/archive/refs/heads/$branch.zip" -OutFile "$work\kaynak.zip" -UseBasicParsing
     Expand-Archive -LiteralPath "$work\kaynak.zip" -DestinationPath "$work\kaynak"
     $source = (Get-ChildItem -LiteralPath "$work\kaynak" -Directory | Select-Object -First 1).FullName
 
-    Write-Host 'Derleniyor...'
+    Write-Step 'Derleniyor...'
     & (Join-Path $source 'derle.ps1') -BuildOnly | Where-Object { $_ -match '\berror\b' }
     Set-Location -LiteralPath $env:SystemRoot   # derle.ps1 kendi klasörüne geçer
 
@@ -126,8 +134,12 @@ try {
         [IO.File]::WriteAllLines("$data\secim.txt", [string[]]@($(if ($hadPinkie) { 'pinkie' }; if ($oldLimits) { 'limitler' })))
     }
 
-    $l = (New-Object -ComObject WScript.Shell).CreateShortcut($startMenu)
-    $l.TargetPath = $exe; $l.WorkingDirectory = $dir; $l.IconLocation = "$exe,0"; $l.Description = 'Widgy'; $l.Save()
+    # Masaüstü simgesi bir kez konur; sonradan silindiyse güncelleme geri getirmez.
+    $links = @($startMenu) + @(if (-not (Get-ItemProperty -Path $uninstallKey -ErrorAction SilentlyContinue).DesktopIcon) { $desktop })
+    foreach ($path in $links) {
+        $l = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+        $l.TargetPath = $exe; $l.WorkingDirectory = $dir; $l.IconLocation = "$exe,0"; $l.Description = 'Widgy'; $l.Save()
+    }
     # İlk kurulumda Windows ile açılır; sonradan çark menüsünden kapatıldıysa güncelleme geri açmaz.
     $run = Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue
     if ($run.Widgy -or $run.Pinkie -or ($first -and -not $hadPinkie) -or (Test-Path -LiteralPath $oldLimitLink)) {
@@ -147,19 +159,22 @@ try {
         InstallLocation = $dir; URLInfoAbout = $repo
         UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$dir\install.ps1`" -Uninstall" }
     foreach ($k in $values.Keys) { Set-ItemProperty -Path $uninstallKey -Name $k -Value $values[$k] }
-    foreach ($k in 'NoModify', 'NoRepair') { Set-ItemProperty -Path $uninstallKey -Name $k -Value 1 -Type DWord }
+    foreach ($k in 'NoModify', 'NoRepair', 'DesktopIcon') { Set-ItemProperty -Path $uninstallKey -Name $k -Value 1 -Type DWord }
 
-    Start-Process $exe -WorkingDirectory $dir
+    if ($Sessiz) { Remove-Item -LiteralPath $progress -Force -ErrorAction SilentlyContinue; Start-Process $exe -ArgumentList '--guncellendi' -WorkingDirectory $dir }
+    else { Start-Process $exe -WorkingDirectory $dir }
     Write-Host "Widgy $version kuruldu ve açılıyor. Başlat menüsünde de var."
-    if (-not [Console]::IsOutputRedirected) { Start-Sleep -Seconds 4 }   # pencere kapanmadan okunsun; Widgy-Setup.exe kendisi gösterir
+    if (-not $Sessiz -and -not [Console]::IsOutputRedirected) { Start-Sleep -Seconds 4 }   # pencere kapanmadan okunsun; Widgy-Setup.exe kendisi gösterir
 }
 catch {
     Write-Host "HATA: $_"
+    if ($Sessiz) { try { [IO.File]::WriteAllText($progress, "$_") } catch { }; exit 1 }
     # Widgy-Setup.exe çıktıyı okur; Enter beklenmez
     if (-not [Console]::IsOutputRedirected) { Read-Host 'Kapatmak için Enter' | Out-Null }
     exit 1
 }
 finally {
     Remove-Item -LiteralPath "$exe.yeni" -Force -ErrorAction SilentlyContinue
+    if ($Sessiz -and $PSCommandPath -like '*\widgy-guncelle-*.ps1') { Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue }   # Widgy'nin indirdiği geçici kopya
     if ($work) { Set-Location -LiteralPath $env:SystemRoot; Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }

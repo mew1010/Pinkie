@@ -4,7 +4,7 @@
 # main'de Widgy-Setup.exe "installer" sürümüne yüklenir (README'deki releases/latest/download bağlantısı).
 on:
   push:
-    paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'LimitWidget/**', 'widgy.ico', '.github/workflows/kurulum.yml' ]
+    paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'LimitWidget/**', 'widgy.ico', 'surum.json', '.github/workflows/kurulum.yml' ]
   workflow_dispatch:
 
 concurrency:
@@ -60,6 +60,7 @@ jobs:
           $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
           $programs = [Environment]::GetFolderPath('Programs')
           $link = "$programs\Widgy.lnk"
+          $masa = "$([Environment]::GetFolderPath('DesktopDirectory'))\Widgy.lnk"
           $notes = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Yapışkan Notlar'
           New-Item -ItemType Directory -Force $notes | Out-Null
           [IO.File]::WriteAllText("$notes\notlar.json", '[{"Metin":"deneme notu","Baslik":"CI"}]')
@@ -90,6 +91,7 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); if ($ad -match 'gunc') { Write-Host "RESIM $($ad -replace '-') $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))" }   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
@@ -109,6 +111,7 @@ jobs:
           # Hesap yok; widget örnek okumayı gösterir
           $bes = (Get-Date).AddHours(2).ToString('o'); $hafta = (Get-Date).AddDays(3).ToString('o')
           [IO.File]::WriteAllText("$PWD\limit.json", '{"at":"' + (Get-Date).ToString('o') + '","claude":{"plan":"Claude Max 5x","limits":[{"window":"5h","model":null,"used":73,"reset":"' + $bes + '"},{"window":"weekly","model":null,"used":41,"reset":"' + $hafta + '","today":6.5,"days":[4,9,null,3,7,11,6.5]},{"window":"weekly","model":"Sonnet","used":12,"reset":"' + $hafta + '"}]},"gemini":{"limits":[{"window":"5h","model":null,"used":21,"reset":"' + $bes + '"},{"window":"weekly","model":null,"used":52,"reset":"' + $hafta + '","today":2,"days":[1,5,8,2,0,4,2]}]},"chatgpt":{"login":true,"missing":true}}')
+          [IO.File]::WriteAllText("$PWD\surum-deneme.json", '{"surum":"9.9.9","yenilikler":["deneme"]}'); $env:WIDGY_SURUM = "$PWD\surum-deneme.json"
           $env:WIDGY_LIMIT_DENEME = "$PWD\limit.json"
 
           # Temiz kurulum: hiçbir şey seçili değil, seçim penceresi açık
@@ -152,6 +155,8 @@ jobs:
           (Kart 'Pinkie').Toggle(); Bekle 'defter kapansın' { -not (Pencere 'Pinkie') }
           (Kart 'Limitler').Toggle(); Bekle 'limitler kapansın' { -not (LimitPenceresi) }
           Not-Var
+          if (-not (Test-Path $masa)) { throw 'masaüstü simgesi yok' }
+          Remove-Item $masa   # kullanıcı sildi: güncelleme geri getirmemeli
           (Kart 'Pinkie').Toggle(); Bekle 'defter geri gelsin' { Pencere 'Pinkie' }
           (Kart 'Limitler').Toggle(); Bekle 'limitler geri gelsin' { LimitPenceresi }
           if ((Get-ItemProperty $run).Widgy -ne "`"$exe`" --autostart") { throw 'Windows ile başlamıyor' }
@@ -165,6 +170,27 @@ jobs:
           Bekle 'güncellemeden sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (LimitPenceresi) }
           if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç ayarı geri açıldı' }
 
+          # Uygulama içi güncelleme: yeni sürüm bulunur, kurulur, seçili widget'larla yeniden açılır
+          if (Test-Path $masa) { throw 'silinen masaüstü simgesi geri geldi' }
+          function Dugme($ad) { Bul (Pencere 'Widgy') 'Descendants' $ad }
+          function Bas($ad) { Bekle "$ad düğmesi" { $d = Dugme $ad; $d -and $d.Current.IsEnabled }; (Dugme $ad).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          $env:WIDGY_BRANCH = 'olmayan-dal'
+          Get-Process Widgy | Stop-Process -Force; Start-Sleep 2; Start-Process $exe; Bekle 'seçim penceresi' { Pencere 'Widgy' }
+          $eski = (Get-Process Widgy).Id
+          Bas 'Güncelleme ara'; Bas 'Güncelle'; Start-Sleep 2
+          Bekle 'hatalı güncelleme bitsin' { $d = Dugme 'Güncelleme ara'; $d -and $d.Current.IsEnabled }; Resim 'guncelleme-hatasi'
+          if ((Get-Process Widgy).Id -ne $eski) { throw 'hatalı güncelleme Widgy''yi kapattı' }
+          $env:WIDGY_BRANCH = $env:GITHUB_REF_NAME
+          Get-Process Widgy | Stop-Process -Force; Start-Sleep 2; Start-Process $exe; Bekle 'seçim penceresi' { Pencere 'Widgy' }
+          $eski = (Get-Process Widgy).Id
+          Bas 'Güncelleme ara'; Bekle 'yeni sürüm bulunsun' { Dugme 'Güncelle' }; Resim 'guncelleme'; Bas 'Güncelle'
+          Bekle 'güncellenip yeniden açılsın' { $p = @(Get-Process Widgy -ErrorAction SilentlyContinue); $p.Count -eq 1 -and $p[0].Id -ne $eski -and (Pencere 'Pinkie') -and (LimitPenceresi) }
+          Start-Sleep 3; Resim 'guncellendi'
+          if (Pencere 'Widgy') { throw 'güncellemeden sonra seçim penceresi açıldı' }
+          if (Get-ChildItem "$env:LOCALAPPDATA\Widgy" | Where-Object Name -match 'guncelle') { throw 'güncelleme dosyası kaldı' }
+          Not-Var
+          $iki = (Get-Process Widgy).Id
+
           # İndirilemezse kurulu olan yerinde ve açık kalır
           $env:WIDGY_BRANCH = 'olmayan-dal'
           $p = Start-Process .\Widgy-Setup.exe -ArgumentList '--auto' -PassThru; $null = $p.Handle
@@ -177,7 +203,7 @@ jobs:
           function Kaldir {
             cmd /c (Get-ItemProperty $key).UninstallString
             if ($LASTEXITCODE) { throw "kaldırma: $LASTEXITCODE" }
-            foreach ($f in $dir, $key, $link, $secim) { if (Test-Path $f) { throw "kaldı: $f" } }
+            foreach ($f in $dir, $key, $link, $masa, $secim) { if (Test-Path $f) { throw "kaldı: $f" } }
             if (Get-Process Widgy -ErrorAction SilentlyContinue) { throw 'Widgy açık kaldı' }
             Bekle 'limitler kaldırınca kapansın' { -not (LimitPenceresi) }
             if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç kaydı kaldı' }

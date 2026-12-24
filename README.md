@@ -7,7 +7,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Pinkie** | Spiralli not defteri |
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 
-Sürüm: 0.4.0
+Sürüm: 0.5.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye sağ tıklayıp **Widget seç…** ile açılır.
 
@@ -18,7 +18,7 @@ Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındak
 1. [Widgy-Setup.exe](https://github.com/mew1010/Widgy/releases/latest/download/Widgy-Setup.exe) dosyasını indirip açın.
 2. **Kur**'a basın. Windows uyarı verirse **Ek bilgi › Yine de çalıştır**'ı seçin.
 
-Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ekler ve Windows ile başlatır (seçim penceresinden kapatılır). Güncellemek için kurucuyu yeniden çalıştırın. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
+Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ve masaüstüne simgesini koyar, Windows ile başlatır (seçim penceresinden kapatılır). Widgy açıkken saatte bir yeni sürüme bakar, varsa bir kez haber verir; bildirime, seçim penceresindeki **Güncelle**'ye ya da saatin yanındaki simgenin menüsündeki **Güncelle**'ye tıklayınca kendini yeniler ve açılır. Kurucuyu yeniden çalıştırmak da günceller. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
 
 Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, yerlerine Widgy geçer: notların, limit ayarların ve geçmişin kalır, kurulu olanlar seçili gelir.
 

@@ -7,9 +7,9 @@ $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 # A running exe cannot be overwritten, but it can be renamed.
 $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
 if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
-& "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /out:Widgy.exe "/lib:$net\WPF" `
+& "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /resource:surum.json /out:Widgy.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
-    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs
+    /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'
@@ -174,5 +174,10 @@ try {
     if ($got -ne '70,0,90,-1,90') { throw "Limit alerts failed: $got" }
     $v = $lw::Coz([Text.Encoding]::UTF8.GetBytes('{"at":"2026-12-24T10:00:00+03:00","claude":{"plan":"Claude Max","limits":[{"window":"weekly","model":null,"used":9,"reset":null,"today":1.5,"days":[null,2,0,null,1,3,1.5]},{"window":"5h","model":null,"used":34.5,"reset":"2026-12-24T12:00:00+03:00","today":null}]},"gemini":{"login":true,"missing":true},"chatgpt":null}'))
     if ($v.Claude.Asil.Dolu -ne 34.5 -or -not $v.Claude.Asil.Biter -or $v.Claude.Genel('weekly').Gunler.Count -ne 7 -or -not $v.Gemini.Eklenmemis -or $v.ChatGPT) { throw 'Limit data failed' }
+    # Updater: numeric version order; the version file matches the exe, or installed copies would update forever.
+    $sb = $asm.GetType('SurumBilgisi')
+    if (-not $sb::Yeni('0.10.0', '0.9.1') -or $sb::Yeni('0.5.0', '0.5.0') -or $sb::Yeni('0.4.9', '0.5.0') -or $sb::Yeni('x', '0.5.0')) { throw 'Version order failed' }
+    $s = $asm.GetManifestResourceStream('surum.json'); $v = $sb::Coz($s); $s.Dispose()
+    if ($v.Surum -ne $asm.GetName().Version.ToString(3) -or -not $v.Yenilikler.Count) { throw "surum.json ($($v.Surum)) does not match the exe" }
     'OK'
 } finally { [IO.Directory]::Delete($dir, $true) }

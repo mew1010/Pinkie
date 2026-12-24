@@ -39,16 +39,17 @@ public partial class Uygulama
         }
     }
 
-    public void Basla(bool sessiz)
+    public void Basla(bool sessiz, bool guncellendi)
     {
         string[] secili = { };
         try { secili = File.ReadAllLines(secimYolu); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         var acilacak = Widgetlar.Where(w => secili.Contains(w.Kod)).ToList();
         if (sessiz && acilacak.Count == 0) { Cik(); return; }
         // Pencere önce açılır ki defter onun yanına yerleşsin.
-        if (!sessiz) SecimAc();
+        if (!sessiz && !(guncellendi && acilacak.Count > 0)) SecimAc();
         foreach (var w in acilacak) Dene(w.Ac);
         if (secim != null) { secim.Yenile(); secim.Activate(); }
+        GuncellemeyiBaslat(guncellendi);
     }
 
     // Program açıkken yeniden başlatıldı.
@@ -182,6 +183,8 @@ public class SecimPenceresi : Window
     readonly Uygulama app;
     readonly List<ToggleButton> kartlar = new List<ToggleButton>();
     readonly CheckBox baslangic;
+    readonly TextBlock surum;
+    readonly Button guncelle;
     bool yazilan;
 
     public SecimPenceresi(Uygulama app)
@@ -218,6 +221,9 @@ public class SecimPenceresi : Window
         }
         baslangic = (CheckBox)kok.FindName("baslangic");
         baslangic.Click += (s, e) => { app.BaslangicAcik = baslangic.IsChecked == true; Yenile(); };
+        surum = (TextBlock)kok.FindName("surum");
+        guncelle = (Button)kok.FindName("guncelle");
+        guncelle.Click += (s, e) => { if (app.GuncelDurum == Uygulama.Guncelleme.Var) app.Guncelle(); else app.GuncellemeBak(false, false); };
         Content = kok;
     }
 
@@ -226,6 +232,11 @@ public class SecimPenceresi : Window
         yazilan = true;
         for (int i = 0; i < kartlar.Count; i++) kartlar[i].IsChecked = app.Widgetlar[i].Acik();
         baslangic.IsChecked = app.BaslangicAcik;
+        var d = app.GuncelDurum;
+        surum.Text = "Sürüm " + Uygulama.Surum + (app.GuncelYazi == "" ? "" : "  ·  " + app.GuncelYazi);
+        surum.ToolTip = d == Uygulama.Guncelleme.Hata ? app.GuncelYazi : null;
+        guncelle.Content = d == Uygulama.Guncelleme.Var ? "Güncelle" : "Güncelleme ara";
+        guncelle.IsEnabled = d != Uygulama.Guncelleme.Bakiliyor && d != Uygulama.Guncelleme.Kuruluyor;
         yazilan = false;
     }
 
@@ -267,7 +278,20 @@ public class SecimPenceresi : Window
   <TextBlock Text='Masaüstünde ne olsun?' FontSize='22' FontWeight='SemiBold' Margin='24,20,24,2'/>
   <TextBlock Text='Tıkla, hemen gelsin. Birden fazla seçebilirsin.' FontSize='13.5' Opacity='0.7' Margin='24,0,24,8'/>
   <UniformGrid x:Name='kartlar' Columns='2' Margin='14,0'/>
-  <CheckBox x:Name='baslangic' Content='Windows ile başlat' Margin='24,10,24,20' FontSize='13' HorizontalAlignment='Left' VerticalContentAlignment='Center'/>
+  <CheckBox x:Name='baslangic' Content='Windows ile başlat' Margin='24,10,24,8' FontSize='13' HorizontalAlignment='Left' VerticalContentAlignment='Center'/>
+  <DockPanel Margin='24,4,24,18'>
+    <Button x:Name='guncelle' DockPanel.Dock='Right' Cursor='Hand' FontSize='12.5' Foreground='White'>
+      <Button.Template><ControlTemplate TargetType='Button'>
+        <Border x:Name='k' Background='#D6336C' CornerRadius='8' Padding='14,6,14,7'><ContentPresenter/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='k' Property='Background' Value='#B92A5C'/></Trigger>
+          <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='k' Property='Background' Value='#8E1845'/></Trigger>
+          <Trigger Property='IsEnabled' Value='False'><Setter TargetName='k' Property='Opacity' Value='0.45'/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Button.Template>
+    </Button>
+    <TextBlock x:Name='surum' FontSize='12.5' Opacity='0.7' VerticalAlignment='Center' TextTrimming='CharacterEllipsis' Margin='0,0,12,0'/>
+  </DockPanel>
 </StackPanel>";
 
     public const string DefterResmi = @"

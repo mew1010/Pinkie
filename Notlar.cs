@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4.0")]
+[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.5.0")]
 
 [DataContract]
 public class Sayfa
@@ -2366,11 +2366,17 @@ public partial class Uygulama : Application{
             new WF.MenuItem("Notlarda ara", (s, e) => AramaAc()),
             new WF.MenuItem("-")
         };
-        tepsi.ContextMenu = new WF.ContextMenu(new[] { new WF.MenuItem("Widget seç…", (s, e) => SecimAc()), new WF.MenuItem("-") }
+        tepsi.ContextMenu = new WF.ContextMenu(new[] { new WF.MenuItem("Widget seç…", (s, e) => SecimAc()), new WF.MenuItem("Güncelle  ·  Sürüm " + Surum, (s, e) => GuncellemeBak(false, true)), new WF.MenuItem("-") }
             .Concat(notOgeleri).Concat(new[] { new WF.MenuItem("Çıkış", (s, e) => Cik()) }).ToArray());
         tepsi.ContextMenu.Popup += (s, e) => { foreach (var m in notOgeleri) m.Visible = PinkieAcik; };
         Action one = () => { if (PinkieAcik) Goster(false); else SecimAc(); };
-        tepsi.BalloonTipClicked += (s, e) => one();
+        tepsi.BalloonTipClicked += (s, e) =>
+        {
+            if (!balonGuncelleme) { one(); return; }
+            balonGuncelleme = false;
+            if (GuncelDurum == Guncelleme.Var) Guncelle(); else SecimAc();
+        };
+        tepsi.BalloonTipClosed += (s, e) => balonGuncelleme = false;
         tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) one(); };
         tepsi.Visible = true;
         saat.Tick += (s, e) => SaatiIsle();
@@ -2755,7 +2761,7 @@ public partial class Uygulama : Application{
         // Adı eski kalır: önceki sürümle aynı anda açılıp aynı notları yazmasınlar.
         using (var isaret = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlar", out ilk))
         {
-            bool sessiz = arg.Contains("--autostart");
+            bool guncellendi = arg.Contains("--guncellendi"), sessiz = arg.Contains("--autostart");
             if (!ilk) { if (!sessiz) isaret.Set(); return; }
             // Kurucu, güncellemeden ve kaldırmadan önce programı bununla kaydettirip kapatır (kurulum/install.ps1).
             using (var kapat = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YapiskanNotlarKapat"))
@@ -2771,7 +2777,7 @@ public partial class Uygulama : Application{
                     (s, z) => app.Dispatcher.BeginInvoke(new Action(app.YenidenAcildi)), null, -1, false);
                 ThreadPool.RegisterWaitForSingleObject(kapat,
                     (s, z) => app.Dispatcher.BeginInvoke(new Action(app.Cik)), null, -1, false);
-                app.Startup += (s, e) => app.Basla(sessiz);
+                app.Startup += (s, e) => app.Basla(sessiz, guncellendi);
                 app.Run();
             }
             catch (Exception h)
