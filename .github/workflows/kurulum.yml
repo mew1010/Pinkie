@@ -319,6 +319,16 @@ jobs:
           Kaldir
           Write-Host 'Kur, seç, güncelle, geç, kaldır: tamam'
 
+      - name: GECICI goruntu
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($ad in 'muzik-bos', 'muzik', 'secim') {
+            $b = [Drawing.Bitmap]::new("$PWD\$ad.png"); Write-Host "$ad $($b.Width)x$($b.Height)"
+            $r = if ($ad -eq 'secim') { [Drawing.Rectangle]::new(0, 0, $b.Width, $b.Height) } else { [Drawing.Rectangle]::new(0, $b.Height - 230, 420, 230) }
+            $k = $b.Clone($r, 'Format24bppRgb'); $m = [IO.MemoryStream]::new(); $k.Save($m, [Drawing.Imaging.ImageFormat]::Png)
+            $t = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $t.Length; $i += 4000) { Write-Host "IMG:${ad}:$($t.Substring($i, [Math]::Min(4000, $t.Length - $i)))" }
+          }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
