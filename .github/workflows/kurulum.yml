@@ -47,7 +47,6 @@ jobs:
           .\LimitWidget\test.ps1
 
       - name: Müzik
-        shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
