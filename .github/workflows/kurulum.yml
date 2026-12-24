@@ -134,6 +134,11 @@ jobs:
           $k.Toggle(); $k.Toggle(); Bekle 'defterler gelsin' { (Pencereler 'Pinkie').Count -eq 2 }
           Bekle 'açıldığı yazılsın' { (Kayitli) -eq 'False,False' }
           $w | Stop-Process -Force; Start-Sleep 1
+          # Kenardayken kapatılmış defterin hatırlatıcısı gelince defter açılır
+          [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":300,"Y":60,"En":444,"Boy":500,"Kapali":true,"Kenarda":2,"Hatirlatma":"2026-01-01 10:00"}]')
+          $w = DefterAc; foreach ($i in 1..90) { if ($w.HasExited -or (Pencereler 'Pinkie')) { break }; Start-Sleep 1 }
+          Start-Sleep 2; if ($w.HasExited -or -not (Pencereler 'Pinkie')) { throw 'kapalı defterin hatırlatıcısı açılmadı' }
+          $w | Stop-Process -Force; Start-Sleep 1
 
       - name: Kur, seç, güncelle, kaldır
         run: |

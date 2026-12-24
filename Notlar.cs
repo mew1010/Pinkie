@@ -2067,6 +2067,7 @@ public partial class NotPenceresi : Window
 
     public void OneGetir()
     {
+        if (!IsVisible) Show(); // Kapalı defter hiç gösterilmemiş olabilir; aşağıdakiler ekrandaki yerini ister.
         if (not.Kenarda != 0) KenardanAl();
         if (not.Katli) Katla();
         OneAl();
@@ -2358,7 +2359,7 @@ public partial class Uygulama : Application{
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         Resources = Gorunum.Bicimler();
         kayit.Tick += (s, e) => Kaydet();
-        SessionEnding += (s, e) => { if (!Kaydet()) e.Cancel = true; };
+        SessionEnding += (s, e) => { if (Kaydet()) Kapaniyor = true; else e.Cancel = true; };
 
         using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("widgy.ico"))
             tepsi.Icon = new System.Drawing.Icon(s, WF.SystemInformation.SmallIconSize);
