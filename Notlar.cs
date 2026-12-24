@@ -30,7 +30,7 @@ using WF = System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
 [assembly: System.Reflection.AssemblyVersion("0.7.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("0.7.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.6.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.7.0")]
 
 [DataContract]
 public class Sayfa
