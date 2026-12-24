@@ -85,12 +85,16 @@ jobs:
             $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
             [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
             $bmp.Save("$PWD\$ad.png")
+            $bmp.Save("$PWD\$ad.jpg", [Drawing.Imaging.ImageFormat]::Jpeg); Write-Host "RESIM $ad $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$ad.jpg")))"   # GECICI
           }
           $ae = [Windows.Automation.AutomationElement]
           function Bul($kok, $kapsam, $ad) { $kok.FindFirst($kapsam, (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) }
           function Pencere($ad) { Bul $ae::RootElement 'Children' $ad }
+          # Limitler'in sahibi masaüstüdür; UI Automation onu kök pencerelerin arasında göstermez
+          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);'
+          function LimitPenceresi { [Win.Api]::IsWindowVisible([Win.Api]::FindWindow([NullString]::Value, 'Limitler')) }
           function Kart($ad) { (Bul (Pencere 'Widgy') 'Descendants' $ad).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern) }
-          function Bekle($ne, $kosul) { foreach ($i in 1..60) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'hata'; throw "olmadı: $ne" }
+          function Bekle($ne, $kosul) { foreach ($i in 1..60) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'hata'; Limitler | Format-List ProcessId, CommandLine | Out-Host; throw "olmadı: $ne" }
           function Limitler { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { "$($_.CommandLine)".Contains("$dir\LimitWidget\tepsi.ps1") }) }
 
           # Temiz kurulum: hiçbir şey seçili değil, seçim penceresi açık
@@ -99,18 +103,18 @@ jobs:
           if ((Pencere 'Pinkie') -or (Limitler)) { throw 'seçilmemiş widget açıldı' }
           Resim 'secim'
           (Kart 'Pinkie').Toggle(); Bekle 'defter açılsın' { Pencere 'Pinkie' }
-          (Kart 'Limitler').Toggle(); Bekle 'limitler açılsın' { Pencere 'Limitler' }
+          (Kart 'Limitler').Toggle(); Bekle 'limitler açılsın' { LimitPenceresi }
           Start-Sleep -Seconds 4; Resim 'ikisi'
           if ((Get-Content $secim) -join ',' -ne 'pinkie,limitler') { throw "seçim: $(Get-Content $secim)" }
           # Hızlı kapat-aç: eski süreç kapanır, yenisi gelir
           $eski = (Limitler).ProcessId
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
-          Bekle 'limitler yeniden açılsın' { $l = @(Limitler); $l.Count -eq 1 -and $l[0].ProcessId -ne $eski -and (Pencere 'Limitler') }
+          Bekle 'limitler yeniden açılsın' { $l = @(Limitler); $l.Count -eq 1 -and $l[0].ProcessId -ne $eski -and (LimitPenceresi) }
           (Kart 'Pinkie').Toggle(); Bekle 'defter kapansın' { -not (Pencere 'Pinkie') }
           (Kart 'Limitler').Toggle(); Bekle 'limitler kapansın' { -not (Limitler) }
           Not-Var
           (Kart 'Pinkie').Toggle(); Bekle 'defter geri gelsin' { Pencere 'Pinkie' }
-          (Kart 'Limitler').Toggle(); Bekle 'limitler geri gelsin' { Pencere 'Limitler' }
+          (Kart 'Limitler').Toggle(); Bekle 'limitler geri gelsin' { LimitPenceresi }
           if ((Get-ItemProperty $run).Widgy -ne "`"$exe`" --autostart") { throw 'Windows ile başlamıyor' }
           Get-ItemProperty $key | Format-List DisplayName, DisplayVersion, UninstallString
 
@@ -119,7 +123,7 @@ jobs:
           Remove-ItemProperty $run -Name Widgy
           $iki = @(Setup)[-1]; Not-Var
           if ($ilk -eq $iki) { throw 'eski Widgy kapanmadı' }
-          Bekle 'güncellemeden sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (Pencere 'Limitler') -and @(Limitler).Count -eq 1 }
+          Bekle 'güncellemeden sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (LimitPenceresi) -and @(Limitler).Count -eq 1 }
           if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç ayarı geri açıldı' }
 
           # İndirilemezse kurulu olan yerinde ve açık kalır
@@ -153,7 +157,7 @@ jobs:
           Set-ItemProperty $run -Name Pinkie -Value "`"$pinkie\Pinkie.exe`""
           $l = (New-Object -ComObject WScript.Shell).CreateShortcut($limitLink); $l.TargetPath = "$env:SystemRoot\System32\conhost.exe"; $l.WorkingDirectory = $limit; $l.Save()
           $null = Setup
-          Bekle 'geçişten sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (Pencere 'Limitler') }
+          Bekle 'geçişten sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (LimitPenceresi) }
           Start-Sleep -Seconds 4; Resim 'gecis'
           foreach ($f in $pinkie, "$uninstall\Pinkie", "$programs\Pinkie.lnk", $limitLink) { if (Test-Path $f) { throw "eskisi kaldı: $f" } }
           $r = Get-ItemProperty $run
