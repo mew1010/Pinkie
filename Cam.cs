@@ -49,7 +49,7 @@ public partial class LimitWidget
     async void CamBak()
     {
         if (ayar.Zemin != "glass" || PresentationSource.FromVisual(this) == null) return;
-        string dosya = null, anahtar;
+        string dosya = null, yedek = null, anahtar;
         uint renk = 0;
         bool yayili = false;
         D.Rectangle alan;
@@ -63,10 +63,16 @@ public partial class LimitWidget
                 string yol = d.GetMonitorDevicePathAt(i);
                 Kutu k;
                 try { k = d.GetMonitorRECT(yol); } catch (COMException) { continue; } // Çıkarılmış ekran da sayılır.
-                if (k.Sol == alan.Left && k.Ust == alan.Top) { dosya = d.GetWallpaper(yol); break; }
+                if (k.Sag <= k.Sol) continue;
+                string resmi = d.GetWallpaper(yol);
+                if (k.Sol == alan.Left && k.Ust == alan.Top) { dosya = resmi; yedek = null; break; }
+                if (string.IsNullOrEmpty(yedek)) yedek = resmi;
             }
+            dosya = dosya ?? yedek; // Ekranların ölçeği farklıysa koordinatlar tutmayabilir.
             renk = d.GetBackgroundColor();
             yayili = d.GetPosition() == 5;
+            // Resim silinmiş olsa da Windows'un kopyası durur.
+            if (!string.IsNullOrEmpty(dosya) && !File.Exists(dosya)) dosya = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes\TranscodedWallpaper");
             if (string.IsNullOrEmpty(dosya) || !File.Exists(dosya)) dosya = null;
             if (yayili) alan = WF.SystemInformation.VirtualScreen;
             anahtar = dosya + "|" + (dosya == null ? 0 : File.GetLastWriteTimeUtc(dosya).Ticks) + "|" + renk + "|" + alan;
@@ -78,7 +84,7 @@ public partial class LimitWidget
         try { resim = await Task.Run(() => CamYap(dosya, renk, alan.Width / (double)alan.Height)); }
         catch (Exception) { }
         if (kapandi || anahtar != camAnahtari) return;
-        if (resim == null) { if (cam == null) return; cam = null; Yenile(); return; }
+        if (resim == null) { camAnahtari = null; return; } // Dosya o an yazılıyor olabilir; bir dakika sonra yine denenir.
         cam = new ImageBrush(resim) { ViewportUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill };
         camAlani = alan;
         Yenile();
