@@ -20,7 +20,7 @@ Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındak
 
 Kurucu kaynağı bu depodan indirir, bilgisayarda derler, `%LOCALAPPDATA%\Programs\Widgy` içine kurar, Başlat menüsüne ekler ve Windows ile başlatır (seçim penceresinden kapatılır). Güncellemek için kurucuyu yeniden çalıştırın. Kaldırmak için **Ayarlar › Uygulamalar › Widgy › Kaldır**. Güncelleme de kaldırma da notlara dokunmaz.
 
-Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa Widgy onların yerine geçer: notların ve limit ayarların kalır, ikisi de seçili gelir. Eski `%LOCALAPPDATA%\LimitWidget` klasörü artık kullanılmaz, silebilirsin.
+Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, yerlerine Widgy geçer: notların, limit ayarların ve geçmişin kalır, kurulu olanlar seçili gelir.
 
 ## Pinkie
 

@@ -178,8 +178,9 @@ jobs:
           # Ayrı kurulmuş Pinkie ve LimitWidget'ın üstüne: ikisi de seçili gelir, ayarlar taşınır, eskiler kalkar
           $pinkie = "$env:LOCALAPPDATA\Programs\Pinkie"; $limit = "$env:LOCALAPPDATA\LimitWidget"
           $limitLink = "$([Environment]::GetFolderPath('Startup'))\Limitler.lnk"
-          New-Item -ItemType Directory -Force $pinkie, $limit | Out-Null
-          Set-Content "$pinkie\Pinkie.exe", "$pinkie\install.ps1", "$programs\Pinkie.lnk", "$limit\tepsi.ps1" 'eski'
+          New-Item -ItemType Directory -Force $pinkie, $limit, "$env:LOCALAPPDATA\Pinkie" | Out-Null
+          Set-Content "$pinkie\Pinkie.exe", "$pinkie\install.ps1", "$programs\Pinkie.lnk", "$limit\tepsi.ps1", "$limit\oku.ps1", "$limit\baslat.cmd", "$env:LOCALAPPDATA\Pinkie\setup.log" 'eski'
+          Set-Content "$limit\gecmis.jsonl" '{"at":1}'
           Set-Content "$limit\widget.json" '{"opacity":0.65,"mini":false}'
           New-Item "$uninstall\Pinkie" -Force | Out-Null
           Set-ItemProperty $run -Name Pinkie -Value "`"$pinkie\Pinkie.exe`""
@@ -187,10 +188,11 @@ jobs:
           $null = Setup
           Bekle 'geçişten sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (LimitPenceresi) }
           Start-Sleep -Seconds 4; Resim 'gecis'
-          foreach ($f in $pinkie, "$uninstall\Pinkie", "$programs\Pinkie.lnk", $limitLink) { if (Test-Path $f) { throw "eskisi kaldı: $f" } }
+          foreach ($f in $pinkie, $limit, "$env:LOCALAPPDATA\Pinkie", "$uninstall\Pinkie", "$programs\Pinkie.lnk", $limitLink) { if (Test-Path $f) { throw "eskisi kaldı: $f" } }
           $r = Get-ItemProperty $run
           if ($r.Pinkie -or -not $r.Widgy) { throw 'başlangıç kaydı taşınmadı' }
           if ((Get-Content "$dir\LimitWidget\widget.json" -Raw | ConvertFrom-Json).opacity -ne 0.65) { throw 'limit ayarı taşınmadı' }
+          if (-not (Test-Path "$dir\LimitWidget\gecmis.jsonl")) { throw 'limit geçmişi taşınmadı' }
           Kaldir
           Write-Host 'Kur, seç, güncelle, geç, kaldır: tamam'
 

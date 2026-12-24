@@ -1,5 +1,5 @@
 ﻿# Widgy'yi kurar, günceller ya da kaldırır; yönetici yetkisi gerekmez. Notlara (Belgeler\Yapışkan Notlar) dokunmaz.
-#   Ayrı kurulmuş eski Pinkie ve LimitWidget varsa ayarları alınır, yerlerine Widgy geçer.
+#   Ayrı kurulmuş eski Pinkie ve LimitWidget varsa ayarları alınır, sonra ikisi de silinir.
 #   Widgy-Setup.exe bunu indirip çalıştırır; elle: powershell -ExecutionPolicy Bypass -File kurulum\install.ps1
 #   -Uninstall  kaldırır (Ayarlar > Uygulamalar'daki "Kaldır" bunu çağırır)
 # Kaynak GitHub'dan iner, Windows'un içindeki derleyiciyle derlenir, %LOCALAPPDATA%\Programs\Widgy içine konur.
@@ -36,12 +36,12 @@ function Stop-Widgy {
     foreach ($p in $running) { if (-not $closed -or -not $p.WaitForExit(15000)) { throw "$($p.ProcessName) açık ve kapatılamadı. Saatin yanındaki simgesine sağ tıklayıp Çıkış de (açık bir uyarısı varsa onu da kapat), sonra yeniden dene." } }
 }
 
-# Ayrı kurulmuş LimitWidget'ın klasörü: başlangıç kısayolu gösterir, yoksa olağan yeri.
+# Ayrı kurulmuş LimitWidget'ın klasörleri: başlangıç kısayolunun gösterdiği ve olağan yeri.
 function Find-OldLimit {
     $found = @()
     if (Test-Path -LiteralPath $oldLimitLink) { $found += (New-Object -ComObject WScript.Shell).CreateShortcut($oldLimitLink).WorkingDirectory }
     $found += Join-Path $local 'LimitWidget'
-    $found | Where-Object { $_ -and $_ -ne $limit -and (Test-Path -LiteralPath "$_\tepsi.ps1") } | Select-Object -First 1
+    $found | Where-Object { $_ -and $_ -ne $limit -and (Test-Path -LiteralPath "$_\tepsi.ps1") } | Select-Object -Unique
 }
 
 $work = $null
@@ -80,7 +80,7 @@ try {
     # Eski sürüm, yenisi hazır olunca kapanır.
     $first = -not (Test-Path -LiteralPath $uninstallKey)
     $hadPinkie = Test-Path -LiteralPath $oldPinkieKey
-    $oldLimit = Find-OldLimit
+    $oldLimits = @(Find-OldLimit)
     New-Item -ItemType Directory -Force $dir, $limit, $data | Out-Null
     Copy-Item -LiteralPath (Join-Path $source 'Widgy.exe') -Destination "$exe.yeni" -Force
     Copy-Item -LiteralPath (Join-Path $source 'kurulum\install.ps1') -Destination $dir -Force
@@ -99,18 +99,27 @@ try {
     foreach ($f in 'oku.ps1', 'giris.ps1', 'yaz.ps1') { Copy-Item -LiteralPath "$source\LimitWidget\$f" -Destination $limit -Force }
     Remove-Item -LiteralPath "$limit\tepsi.ps1" -Force -ErrorAction SilentlyContinue   # 0.2.0'dan kalma
 
-    # Eski LimitWidget: ayarları ve geçmişi alınır, kendisi kapatılır ve artık Windows ile açılmaz. Klasörü yerinde kalır.
-    if ($oldLimit) {
+    # Eski LimitWidget: ayarları ve geçmişi alınır, kendisi kapatılıp silinir.
+    foreach ($oldLimit in $oldLimits) {
         Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
             Where-Object { $_.CommandLine -and $_.CommandLine.Contains("$oldLimit\tepsi.ps1") } |
             ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
         foreach ($f in 'widget.json', 'gecmis.jsonl') {
             if ((Test-Path -LiteralPath "$oldLimit\$f") -and -not (Test-Path -LiteralPath "$limit\$f")) { Copy-Item -LiteralPath "$oldLimit\$f" -Destination $limit }
         }
+        if ((Test-Path -LiteralPath "$oldLimit\.git") -or (Test-Path -LiteralPath "$(Split-Path $oldLimit)\.git")) { continue }   # kaynak kod deposu, kurulum değil
+        # Yalnız kendi dosyaları; klasörde başka bir şey varsa o ve klasör kalır.
+        $files = 'oku.ps1', 'giris.ps1', 'test.ps1', 'paketle.ps1', 'baslat.cmd', 'README.md', '.gitignore', 'LimitWidget-Kur.cmd', 'widget.json', 'gecmis.jsonl', 'gecmis.jsonl.tmp', 'tepsi.ps1' | ForEach-Object { "$oldLimit\$_" }
+        for ($i = 1; $i -le 10; $i++) {   # kapanan süreç dosyayı kısa süre tutabilir
+            Remove-Item -LiteralPath $files -Force -ErrorAction SilentlyContinue
+            if (-not @($files | Where-Object { Test-Path -LiteralPath $_ })) { break }
+            Start-Sleep -Milliseconds 500
+        }
+        try { [IO.Directory]::Delete($oldLimit) } catch { }   # yalnız boşsa silinir
     }
     # Kullandığı widget'lar seçili gelsin.
     if (-not (Test-Path -LiteralPath "$data\secim.txt")) {
-        [IO.File]::WriteAllLines("$data\secim.txt", [string[]]@($(if ($hadPinkie) { 'pinkie' }; if ($oldLimit) { 'limitler' })))
+        [IO.File]::WriteAllLines("$data\secim.txt", [string[]]@($(if ($hadPinkie) { 'pinkie' }; if ($oldLimits) { 'limitler' })))
     }
 
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut($startMenu)
@@ -124,8 +133,8 @@ try {
 
     # Eski Pinkie'nin yerini Widgy aldı; notları ortak klasörde olduğu için aynen açılır.
     if ($run.Pinkie) { Remove-ItemProperty -Path $runKey -Name Pinkie }
-    Remove-Item -LiteralPath $oldLimitLink, (Join-Path ([Environment]::GetFolderPath('Programs')) 'Pinkie.lnk'), "$oldPinkie\Pinkie.exe", "$oldPinkie\install.ps1" -Force -ErrorAction SilentlyContinue
-    try { [IO.Directory]::Delete($oldPinkie) } catch { }   # yalnız boşsa silinir
+    Remove-Item -LiteralPath $oldLimitLink, (Join-Path ([Environment]::GetFolderPath('Programs')) 'Pinkie.lnk'), "$oldPinkie\Pinkie.exe", "$oldPinkie\install.ps1", "$oldPinkie\Pinkie.exe.yeni", "$local\Pinkie\setup.log" -Force -ErrorAction SilentlyContinue
+    foreach ($d in $oldPinkie, "$local\Pinkie") { try { [IO.Directory]::Delete($d) } catch { } }   # yalnız boşsa silinir
     Remove-Item -LiteralPath $oldPinkieKey -Recurse -Force -ErrorAction SilentlyContinue
 
     $version = ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -split '\.')[0..2] -join '.'
