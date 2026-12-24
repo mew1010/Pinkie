@@ -1154,17 +1154,19 @@ public partial class LimitWidget : Window
         okunuyor = true;
         var basla = DateTime.Now;
         var onceki = sonraki;
+        if ((DateTime.Now - onceki).TotalMinutes > 2) hatali.Clear(); // Uykudan uyanıldı ya da elle yenilendi: erken deneme hakkı yenilensin.
         sonraki = DateTime.MaxValue; // Okurken "Yenile"ye basılırsa değişir, o zaman hemen yeniden okunur.
         // Girişten sonra yalnızca yeni hesap okunur; ötekilerin son değeri kalır.
         var istenenler = yeniGiris.Count > 0 ? yeniGiris.ToList() : gosterilen;
         bool hepsi = yeniGiris.Count == 0;
         double bekle = 60 * ayar.Yenileme.Value;
+        bool betikHatasi = false;
         LimitVerisi gelen = null;
         string betik = System.IO.Path.Combine(klasor, "yaz.ps1");
         try { gelen = await Task.Run(() => BetiktenOku(betik, istenenler)); }
         catch (Exception h)
         {
-            bekle = 15;
+            betikHatasi = true;
             // Önceki okuma varsa o kalır; hiç yoksa neden görünsün.
             gelen = new LimitVerisi { An = veri.An };
             var yok = new HesapVerisi { Hata = h.Message };
@@ -1179,8 +1181,10 @@ public partial class LimitWidget : Window
         {
             // Uykudan uyanınca ağ geç gelebilir: hesap okunamadıysa erken dene.
             // Sürüyorsa olağan aralığa dön, hizmeti sık sorguyla yorma.
-            if (istenenler.Any(h => gelen.Al(h) != null && gelen.Al(h).Hata != null)) { if (!oncekiHatali) bekle = 30; oncekiHatali = true; }
-            else if (hepsi) oncekiHatali = false;
+            var simdi = istenenler.Where(h => betikHatasi || gelen.Al(h) != null && gelen.Al(h).Hata != null).ToList();
+            if (simdi.Any(h => !hatali.Contains(h))) bekle = 30;
+            hatali.ExceptWith(istenenler);
+            hatali.UnionWith(simdi);
             gelen.Claude = Sec("Claude", gelen);
             gelen.Gemini = Sec("Gemini", gelen);
             gelen.ChatGPT = Sec("ChatGPT", gelen);
@@ -1194,7 +1198,7 @@ public partial class LimitWidget : Window
         Yenile();
     }
 
-    bool oncekiHatali;
+    readonly HashSet<string> hatali = new HashSet<string>(); // son okuması başarısız hesaplar
     readonly Dictionary<string, DateTime> sonIyi = new Dictionary<string, DateTime>(); // hesabın son başarılı okuması
 
     DateTime? SonOkuma { get { return sonIyi.Count == 0 ? (DateTime?)null : sonIyi.Values.Max(); } }
