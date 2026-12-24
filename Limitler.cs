@@ -425,7 +425,7 @@ public class LimitWidget : Window
             string kenar = ust < Math.Min(sol, sag) ? "top" : sol < sag ? "left" : "right";
             ayar.Y = Math.Max(0, Math.Min(1, kenar == "top" ? sol / (double)a.Width : ust / (double)a.Height));
             uzerinde = -1;
-            if (kenar != ayar.Kenar) { ayar.Kenar = kenar; Yenile(); }
+            if (kenar != ayar.Kenar) { ayar.Kenar = kenar; bEn.Atla(0); bUst.Atla(0); bAlt.Atla(0); Yenile(); }
             Yerlestir();
             return;
         }
@@ -982,16 +982,28 @@ public class LimitWidget : Window
         yeniGiris.ExceptWith(istenenler);
         if (gelen != null)
         {
-            gelen.Claude = gelen.Claude ?? veri.Claude;
-            gelen.Gemini = gelen.Gemini ?? veri.Gemini;
-            gelen.ChatGPT = gelen.ChatGPT ?? veri.ChatGPT;
-            veri = gelen;
             // Uykudan uyanınca ağ geç gelebilir: hesap okunamadıysa erken dene.
-            if (istenenler.Any(h => veri.Al(h) != null && veri.Al(h).Hata != null)) bekle = 30;
+            if (istenenler.Any(h => gelen.Al(h) != null && gelen.Al(h).Hata != null)) bekle = 30;
+            gelen.Claude = Sec("Claude", gelen);
+            gelen.Gemini = Sec("Gemini", gelen);
+            gelen.ChatGPT = Sec("ChatGPT", gelen);
+            veri = gelen;
             Haberler();
         }
         if (sonraki == DateTime.MaxValue) sonraki = hepsi || bekle <= 30 ? DateTime.Now.AddSeconds(bekle) : onceki;
         Yenile();
+    }
+
+    readonly Dictionary<string, DateTime> sonIyi = new Dictionary<string, DateTime>();
+
+    // Okunmayan hesabın son değeri kalır; gelip geçici hatada da 10 dakika boyunca eski yüzde durur.
+    HesapVerisi Sec(string ad, LimitVerisi gelen)
+    {
+        HesapVerisi yeni = gelen.Al(ad), eski = veri.Al(ad);
+        if (yeni == null) return eski;
+        if (yeni.Asil != null) sonIyi[ad] = DateTime.Now;
+        DateTime iyi;
+        return yeni.Hata != null && eski != null && eski.Asil != null && sonIyi.TryGetValue(ad, out iyi) && DateTime.Now - iyi < TimeSpan.FromMinutes(10) ? eski : yeni;
     }
 
     static LimitVerisi BetiktenOku(string betik, List<string> hesaplar)
