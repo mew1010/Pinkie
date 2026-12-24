@@ -1,6 +1,10 @@
 {
-  "surum": "0.7.0",
+  "surum": "0.8.0",
   "yenilikler": [
+    "Müzik: ses, karışık çalma, tekrar; dişlisinde boyut, zemin ve hep üstte",
+    "Mıknatıs: Müzik ve defterler birbirine yapışıp birlikte taşınıyor (Ctrl ile ayrılır)",
+    "Saatin yanındaki simgeye tıklayınca defterler değil seçim penceresi açılıyor",
+    "Pinkie: kapattığın defter kapalı, açık olan bıraktığın yerde kalıyor",
     "Yeni widget: Müzik. Çalan parçanın kapağı, adı ve düğmeleri masaüstünde",
     "Limitler: ayarların en altından güncelleme aranıp kurulabiliyor",
     "Limitler: sıfırlanmaya 20 dakikadan az kalınca süre küçük görünümde de yazıyor",

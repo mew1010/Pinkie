@@ -25,6 +25,14 @@ public static class Simge
     public static UIElement Onceki() { return Kur(18, Dolu("M18.4,6V18L9.4,12Z", 2), Cizgi("M5.4,6V18", Kalin)); }
     public static UIElement Sonraki() { return Kur(18, Dolu("M5.6,6V18L14.6,12Z", 2), Cizgi("M18.6,6V18", Kalin)); }
 
+    public static UIElement Karistir() { return Kur(18, Cizgi("M3,7H6.6C11.6,7 12.4,17 17.4,17H20.4 M3,17H6.6C8.4,17 9.6,15.7 10.6,14.2 M13.4,9.8C14.4,8.3 15.6,7 17.4,7H20.4 M17.8,4L21,7L17.8,10 M17.8,14L21,17L17.8,20", 2)); }
+    public static UIElement Tekrar(bool tekParca)
+    {
+        const string ok = "M4,13V10A4,4 0 0 1 8,6H19 M16,3L19.2,6L16,9 M20,11V14A4,4 0 0 1 16,18H5 M8,15L4.8,18L8,21";
+        return Kur(18, Cizgi(tekParca ? ok + " M10.8,10.6L12.4,9.6V14.6" : ok, 2));
+    }
+    public static UIElement Hoparlor(bool sessiz) { return Kur(18, Dolu("M3.5,9.5H7L11.5,5.5V18.5L7,14.5H3.5Z", 1.6), Cizgi(sessiz ? "M15.5,9.5L20.5,14.5 M20.5,9.5L15.5,14.5" : "M15,9.2A4,4 0 0 1 15,14.8 M17.8,6.6A7.6,7.6 0 0 1 17.8,17.4", 2)); }
+
     public static UIElement Aktar(double boy) { return Kur(boy, Cizgi("M12,14.6V3.8 M7.6,8L12,3.6L16.4,8 M4.6,13.6V18A2.2,2.2 0 0 0 6.8,20.2H17.2A2.2,2.2 0 0 0 19.4,18V13.6", Kalin)); }
 
     public static UIElement Fosfor()
