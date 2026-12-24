@@ -66,11 +66,16 @@ jobs:
 
           $env:WIDGY_INSTALL_PS1 = "$PWD\kurulum\install.ps1"   # bu dalın betiği ve kaynağı
           $env:WIDGY_BRANCH = $env:GITHUB_REF_NAME
-          function Setup {
+          function Setup([switch]$Elle) {
             # -Wait değil: açılan Widgy dahil bütün alt süreçleri bekler
-            $p = Start-Process .\Widgy-Setup.exe -ArgumentList '--auto' -PassThru
+            if ($Elle) {   # Kur'a basılır, bitince pencere kendisi kapanmalı
+              $p = Start-Process .\Widgy-Setup.exe -PassThru
+              Bekle 'kurucu penceresi gelsin' { Pencere 'Widgy Kurulumu' }
+              (Bul (Pencere 'Widgy Kurulumu') 'Descendants' 'Kur').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            }
+            else { $p = Start-Process .\Widgy-Setup.exe -ArgumentList '--auto' -PassThru }
             $null = $p.Handle
-            if (-not $p.WaitForExit(300000)) { $p | Stop-Process -Force; throw 'kurulum bitmedi' }
+            if (-not $p.WaitForExit(120000)) { $p | Stop-Process -Force; throw 'kurulum bitmedi' }
             Get-Content "$env:LOCALAPPDATA\Widgy\setup.log" | Out-Host
             if ($p.ExitCode) { throw "kurulum: $($p.ExitCode)" }
             foreach ($f in $exe, "$dir\install.ps1", "$dir\LimitWidget\yaz.ps1", $link, $key) { if (-not (Test-Path $f)) { throw "eksik: $f" } }
@@ -149,7 +154,7 @@ jobs:
           # Açıkken yeniden kurulum: eskisi kendisi kapanır, seçim durur; kapatılmış "Windows ile başlat" kapalı kalır
           $ilk = (Get-Process Widgy).Id
           Remove-ItemProperty $run -Name Widgy
-          $iki = @(Setup)[-1]; Not-Var
+          $iki = @(Setup -Elle)[-1]; Not-Var
           if ($ilk -eq $iki) { throw 'eski Widgy kapanmadı' }
           Bekle 'güncellemeden sonra ikisi de açılsın' { (Pencere 'Pinkie') -and (LimitPenceresi) }
           if ((Get-ItemProperty $run).Widgy) { throw 'başlangıç ayarı geri açıldı' }

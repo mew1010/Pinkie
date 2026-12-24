@@ -34,7 +34,7 @@ static class Setup
         readonly TextBox log = new TextBox();
         readonly Button button = new Button();
         readonly Bitmap logo;
-        bool running, done;
+        bool running;
         static readonly string LogPath = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Widgy"), "setup.log");
         public int ExitCode = 1;
 
@@ -65,7 +65,7 @@ static class Setup
             log.Font = new Font("Consolas", 8.5f);
             button.SetBounds(380, 284, 120, 30);
             button.Text = "Kur";
-            button.Click += delegate { if (done) Close(); else Start(); };
+            button.Click += delegate { Start(); };
             Controls.AddRange(new Control[] { pic, title, sub, status, bar, log, button });
             AcceptButton = button;
             // En sonda: denetimlerden önce ayarlanırsa onlar ölçeklenmez, %150 ekranda yazılar kesilir.
@@ -170,9 +170,12 @@ static class Setup
             button.Enabled = true;
             if (code == 0)
             {
-                done = true;
-                status.Text = "Kuruldu, Widgy açıldı. Masaüstünde ne olsun istersen seç.";
-                button.Text = "Kapat";
+                status.Text = "Kuruldu, Widgy açıldı.";
+                button.Enabled = false;
+                // Yazı görülsün, sonra kendiliğinden kapansın.
+                var close = new System.Windows.Forms.Timer { Interval = 1500 };
+                close.Tick += delegate { close.Stop(); Close(); };
+                close.Start();
             }
             else
             {
