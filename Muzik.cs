@@ -409,7 +409,7 @@ public class MuzikWidget : Window, IMiknatisli
     {
         parca.Text = ad ?? "Çalan bir şey yok";
         parca.ToolTip = ad;
-        sanatci.Text = ad == null ? "Spotify ya da tarayıcıdan aç" : kim ?? "";
+        sanatci.Text = ad == null ? "Bir şarkı aç" : kim ?? "";
         sanatci.ToolTip = string.IsNullOrEmpty(kim) ? null : kim;
         kapak.Background = buyuk == null ? null : new ImageBrush(buyuk) { Stretch = Stretch.UniformToFill };
         nota.Visibility = buyuk == null ? Visibility.Visible : Visibility.Hidden;
