@@ -108,6 +108,7 @@ jobs:
           $env:WIDGY_LIMIT_DENEME = "$PWD\limit.json"
 
           # Temiz kurulum: hiçbir şey seçili değil, seçim penceresi açık
+          (New-Object -ComObject Shell.Application).MinimizeAll()   # görüntülerde masaüstü görünsün
           $null = Setup
           if (-not (Pencere 'Widgy')) { throw 'seçim penceresi yok' }
           if ((Pencere 'Pinkie') -or (LimitPenceresi)) { throw 'seçilmemiş widget açıldı' }
@@ -118,12 +119,12 @@ jobs:
           if ((Get-Content $secim) -join ',' -ne 'pinkie,limitler') { throw "seçim: $(Get-Content $secim)" }
           # Nokta, çubuk, bilgi kutusu, panel ve yeniden nokta
           $limitAyar = "$dir\LimitWidget\widget.json"
-          Fare 30 -120; Resim 'claude'
+          Fare 5 0; Fare 30 -120; Resim 'claude'
           Fare 30 -38; Resim 'gemini'
           Fare 30 44; Resim 'hesapsiz'
           Fare 35 138 -Tikla; Resim 'panel'
           $a = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-          Fare 20 0; [Win.Api]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [Win.Api]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Resim 'ayarlar'
+          Fare 600 200; Start-Sleep 3; Fare 5 0; [Win.Api]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [Win.Api]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Resim 'ayarlar'
           Fare 600 200; Start-Sleep 3; Resim 'nokta'
           # Sürükleyince öteki kenara yapışır, yeri yazılır
           Fare 5 0; Fare 30 -120

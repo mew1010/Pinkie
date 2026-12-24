@@ -159,9 +159,9 @@ public class Govde : FrameworkElement
                 if (ilk) { c.BeginFigure(bas, true, true); ilk = false; } else c.LineTo(bas, false, false);
                 // Genişlerken ilk köşe içe, ikincisi dışa döner; daralırken tersi.
                 bool saat = (yon > 0) == ters;
-                c.ArcTo(new Point(x(a + yon * r1), sinir), new Size(r1, r1), 0, false, saat ? SweepDirection.Counterclockwise : SweepDirection.Clockwise, false, false);
+                c.ArcTo(new Point(x(a + yon * r1), sinir), new Size(r1, r1), 0, false, saat ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, false, false);
                 c.LineTo(new Point(x(b - yon * r2), sinir), false, false);
-                c.ArcTo(new Point(x(b), sinir + r2), new Size(r2, r2), 0, false, saat ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, false, false);
+                c.ArcTo(new Point(x(b), sinir + r2), new Size(r2, r2), 0, false, saat ? SweepDirection.Counterclockwise : SweepDirection.Clockwise, false, false);
             }
         }
         g.Freeze();
