@@ -96,10 +96,9 @@ public class LimitAyari
     public void Tamamla()
     {
         if (Gorunum != "classic") Gorunum = "modern";
-        Kucuk = Kucuk ?? true;
+        Kucuk = Halkalar = true; // Seçeneği kalktı; eski dosyada kapalıysa da açılır.
         if (Kenar != "left" && Kenar != "top") Kenar = "right";
         Y = Y >= 0 && Y <= 1 ? Y : 0.4;
-        Halkalar = Halkalar ?? true;
         Ustte = Ustte ?? true;
         Olcek = Olcek >= 0.6 && Olcek <= 2 ? Olcek : 1;
         Opaklik = Opaklik >= 0.5 && Opaklik <= 1 ? Opaklik : 1;
@@ -860,7 +859,7 @@ public partial class LimitWidget : Window
         string ad = gosterilen[ucanNo], not = Durumu(ad);
         cizilenEn = UcanEni(ucanNo);
         double bas = UcanBas, ic = cizilenEn - bas - UcanSon;
-        var baslik = Yazi(Baslik(ad), 13, soluk);
+        var baslik = Yazi(Baslik(ad), 13, beyaz);
         baslik.Width = not == null ? ic - 21 : ic;
         Koy(ucan, baslik, bas, 11);
         if (not != null)
@@ -973,8 +972,6 @@ public partial class LimitWidget : Window
         Satir(g, "Zemin", Secim(new[] { "Siyah", "Saydam", "Cam" }, i => ayar.Zemin == zeminler[i], i => ayar.Zemin = zeminler[i]));
         double[] boylar = { 0.85, 1, 1.25 };
         Satir(g, "Boyut", Secim(new[] { "Küçük", "Normal", "Büyük" }, i => ayar.Olcek == boylar[i], i => ayar.Olcek = boylar[i]));
-        if (Klasik) Satir(g, "Fare yokken", Secim(new[] { "Küçülsün", "Açık kalsın" }, i => (ayar.Kucuk == true) == (i == 0), i => ayar.Kucuk = i == 0));
-        else Satir(g, "Fare yokken", Secim(new[] { "Nokta", "Halkalar" }, i => (ayar.Halkalar == true) == (i == 1), i => ayar.Halkalar = i == 1));
 
         g = Grup(p, "Hesaplar");
         foreach (string hesap in Hesaplar)
