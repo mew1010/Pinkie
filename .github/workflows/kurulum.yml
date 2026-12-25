@@ -155,6 +155,10 @@ jobs:
           Start-Sleep 2; if ($w.HasExited -or -not (Pencereler 'Pinkie')) { throw 'kapalı defterin hatırlatıcısı açılmadı' }
           $w | Stop-Process -Force; Start-Sleep 1
           # Kapağı kapanırken çıkılırsa (Çıkış, güncelleme) program hatasız kapanır, defterin kapandığı da yazılır
+          # CI makinesinde Windows animasyonları kapalı gelir; hareket oynasın diye açılır
+          Add-Type -Namespace Win -Name Hareket -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d); [DllImport("user32.dll", EntryPoint = "SystemParametersInfo")] public static extern bool Oku(uint a, uint b, out bool c, uint d);'
+          $eski = $false; [void][Win.Hareket]::Oku(0x1042, 0, [ref]$eski, 0); [void][Win.Hareket]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3)
+          $yeni = $false; [void][Win.Hareket]::Oku(0x1042, 0, [ref]$yeni, 0); Write-Host "animasyon: önce $eski, şimdi $yeni"; if (-not $yeni) { throw 'animasyon açılamadı' }
           foreach ($ms in 150, 400, 700) {
             [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":300,"Y":60,"En":444,"Boy":500}]')
             $w = DefterAc; Bekle 'defter' { Pencereler 'Pinkie' }; Start-Sleep 4
@@ -163,6 +167,7 @@ jobs:
             if (-not $w.WaitForExit(10000)) { $w | Stop-Process -Force; throw "kapak kapanırken ($ms ms) çıkış takıldı" }
             if ((Kayitli) -ne 'True') { throw "kapak kapanırken ($ms ms) çıkınca defterin kapandığı yazılmadı" }
           }
+          [void][Win.Hareket]::SystemParametersInfo(0x1043, 0, [IntPtr][int]$eski, 3)
 
       - name: Mıknatıs
         run: |
