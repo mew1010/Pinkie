@@ -180,15 +180,19 @@ jobs:
           Bekle 'okunamadı yazsın' { Bul 'Hava okunamadı' }; Start-Sleep 1; Resim 'hava-yok'
           $k3 = (Pencere 'Hava').Current.BoundingRectangle; if ([Math]::Abs($k3.Width - $k.Width * 1.25) -gt 2) { throw "boyut uygulanmadı: $k3" }
           $w | Stop-Process -Force; Start-Sleep 1
-          # GECICI: görüntüler günlüğe
-          foreach ($ad in 'hava-kucuk', 'hava-buyuk', 'hava-sehir', 'hava-ayar', 'hava-tasindi', 'hava-yok') {
-            $r = [Drawing.Bitmap]::FromFile("$PWD\$ad.png")
-            $kutu = if ($ad -eq 'hava-tasindi') { $k2 } elseif ($ad -eq 'hava-yok') { $k3 } else { $k }
-            $x = [Math]::Max(0, [int]$kutu.Left - 270); $u = [Math]::Max(0, [int]$kutu.Top - 60)
-            $kes = New-Object Drawing.Rectangle $x, $u, ([Math]::Min(700, $r.Width - $x)), ([Math]::Min(420, $r.Height - $u))
-            $m = New-Object IO.MemoryStream; $r.Clone($kes, $r.PixelFormat).Save($m, [Drawing.Imaging.ImageFormat]::Png)
-            $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "RESIM:${ad}:$($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }
-          }
+          # GECICI: gerçek servis
+          $env:WIDGY_HAVA_DENEME = $null
+          Set-Content canli.ps1 @'
+          $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$PWD\Widgy.exe")); $h = $asm.GetType('Hava')
+          $m = $asm.GetType('Sehir')::Ara('mers')[0]; $v = $h::Cek($m)
+          "CANLI: $($v.Saat) $($v.Simdi.Derece) kod $($v.Simdi.Kod) gunduz $($v.Simdi.Gunduz) saatler $($v.Saatler.Zaman.Count) gunler $($v.Gunler.Zaman -join ' ') dusuk $($v.Gunler.EnDusuk -join ' ') saatno $($v.SaatNo($v.Saat)) gunno $($v.GunNo($v.Saat)) haber $($h::Haber($v, $v.Saat, $v.Simdi.Kod, $false))"
+          foreach ($q in 'erdem', 'berlin', 'paris') { "CANLI: $q = " + (($h::SehirAra($q) | ForEach-Object { "$($_.Ad) ($($_.Ayrinti))" }) -join ' | ') }
+          '@
+          powershell -NoProfile -ExecutionPolicy Bypass -File canli.ps1
+          $env:WIDGY_HAVA_DENEME = "$PWD\hava.json"; Remove-Item "$veri\hava.txt", "$veri\secim.txt"
+          $w = Start-Process .\Widgy.exe -ArgumentList "`"$veri`"" -PassThru; Start-Sleep 5; Resim 'secim4'; $w | Stop-Process -Force
+          $m = New-Object IO.MemoryStream; $r = [Drawing.Bitmap]::FromFile("$PWD\secim4.png"); $r.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+          $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "RESIM:secim4:$($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }
 
       - name: Defterler son halini hatırlar
         run: |
