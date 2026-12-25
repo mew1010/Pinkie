@@ -352,8 +352,11 @@ public partial class LimitWidget : Window, IMiknatisli
     {
         Topmost = ayar.Ustte == true || yakin || durum == Durum.Panel;
         // Öteki hep üstte pencereler de kutuyu örtmesin diye fare gelince onların da önüne geçer.
-        if (!Topmost || yakin) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(Topmost ? -1 : 1), 0, 0, 0, 0, 0x13);
+        if (!Topmost || yakin) Sirala(this);
     }
+
+    // Hep üstteyse en öne, değilse en arkaya.
+    public static void Sirala(Window p) { SetWindowPos(new WindowInteropHelper(p).Handle, new IntPtr(p.Topmost ? -1 : 1), 0, 0, 0, 0, 0x13); }
 
     // ---- Yer ----
 
@@ -692,7 +695,7 @@ public partial class LimitWidget : Window, IMiknatisli
 
     static void Koy(Canvas c, UIElement x, double sol, double ust) { Canvas.SetLeft(x, sol); Canvas.SetTop(x, ust); c.Children.Add(x); }
 
-    static TextBlock Yazi(string metin, double punto, Brush renk, bool kalin = false)
+    public static TextBlock Yazi(string metin, double punto, Brush renk, bool kalin = false)
     {
         return new TextBlock { Text = metin, FontSize = punto, Foreground = renk, FontWeight = kalin ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis };
     }
@@ -817,7 +820,7 @@ public partial class LimitWidget : Window, IMiknatisli
     double UcanBas { get { return Yatay || Sagda ? 18 : 6; } }
     double UcanSon { get { return Yatay || !Sagda ? 18 : 6; } }
 
-    static Size Olc(FrameworkElement x) { x.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); return x.DesiredSize; }
+    public static Size Olc(FrameworkElement x) { x.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); return x.DesiredSize; }
 
     double YaziEni(string metin, double punto, bool kalin = false)
     {
@@ -893,7 +896,7 @@ public partial class LimitWidget : Window, IMiknatisli
   <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='k' Property='Opacity' Value='0.75'/></Trigger></ControlTemplate.Triggers>
 </ControlTemplate>");
 
-    static Button Dugme(object icerik, Brush arka, Action is_)
+    public static Button Dugme(object icerik, Brush arka, Action is_)
     {
         var d = new Button { Template = dugmeKalibi, Content = icerik, Background = arka, Foreground = beyaz, Cursor = Cursors.Hand, Focusable = false, FontSize = 12.5, Padding = new Thickness(8, 5, 8, 6) };
         d.Click += (s, e) => is_();
@@ -1058,7 +1061,7 @@ public partial class LimitWidget : Window, IMiknatisli
         return new Border { Background = oyuk, CornerRadius = new CornerRadius(8), Padding = new Thickness(2), Child = sira };
     }
 
-    static DoubleAnimation Gecis(double bas, double son, int ms)
+    public static DoubleAnimation Gecis(double bas, double son, int ms)
     {
         return new DoubleAnimation(bas, son, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } };
     }
@@ -1271,5 +1274,5 @@ public partial class LimitWidget : Window, IMiknatisli
         Yenile();
     }
 
-    static Brush Firca(string renk) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(renk)); b.Freeze(); return b; }
+    public static Brush Firca(string renk) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(renk)); b.Freeze(); return b; }
 }

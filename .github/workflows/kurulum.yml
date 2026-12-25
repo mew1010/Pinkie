@@ -121,6 +121,75 @@ jobs:
           if ([Math]::Abs((Kart).Current.BoundingRectangle.Width - 350) -gt 2) { throw "boyut uygulanmadı: $((Kart).Current.BoundingRectangle)" }
           $w | Stop-Process -Force; Start-Sleep 1
 
+      - name: Hava
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
+          $ae = [Windows.Automation.AutomationElement]
+          function Pencere($ad) { $h = [Win.Api]::FindWindow([NullString]::Value, $ad); if ($h -ne [IntPtr]::Zero) { $ae::FromHandle($h) } }
+          function Bul($ad, $kok = 'Hava') { $k = Pencere $kok; if ($k) { $k.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition $ae::NameProperty, $ad)) } }
+          function Resim($ad) {
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $r = New-Object Drawing.Bitmap $b.Width, $b.Height
+            [Drawing.Graphics]::FromImage($r).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $r.Save("$PWD\$ad.png")
+          }
+          function Bekle($ne, $kosul) { foreach ($i in 1..40) { if (& $kosul) { return }; Start-Sleep -Milliseconds 500 }; Resim 'hava-hata'; throw "olmadı: $ne" }
+          function Fare($x, $y, [switch]$Tikla) {
+            foreach ($k in 1, 0) { [void][Win.Api]::SetCursorPos($x - $k, $y); Start-Sleep -Milliseconds 100 }
+            if ($Tikla) { foreach ($f in 2, 4) { [Win.Api]::mouse_event($f, 0, 0, 0, [UIntPtr]::Zero) } }
+            Start-Sleep 1
+          }
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          # Örnek hava: üç saat sonra yağmur başlar, iki saat sürer
+          $simdi = [DateTime]::UtcNow; $gun = $simdi.Date; $kod = @(2) * 168; foreach ($i in 3, 4) { $kod[$simdi.Hour + $i] = 61 }
+          @{ utc_offset_seconds = 0; current = @{ temperature_2m = 14.2; weather_code = 2; is_day = 1 }
+             hourly = @{ time = @(0..167 | ForEach-Object { $gun.AddHours($_).ToString("yyyy-MM-dd'T'HH':00'") }); weather_code = $kod; is_day = @(1) * 168; temperature_2m = @(0..167 | ForEach-Object { 12.5 + 2 * [Math]::Sin($_) }) }
+             daily = @{ time = @(0..6 | ForEach-Object { $gun.AddDays($_).ToString('yyyy-MM-dd') }); weather_code = 2, 61, 0, 73, 95, 45, 3; temperature_2m_max = 14, 12, 15.4, 3, 11, 9, 10; temperature_2m_min = 7, 8, 6, -4.2, 5, 4, 3 } } | ConvertTo-Json -Depth 4 | Set-Content hava.json
+          $env:WIDGY_HAVA_DENEME = "$PWD\hava.json"
+          $veri = "$PWD\hava-veri"; New-Item -ItemType Directory $veri | Out-Null; Set-Content "$veri\secim.txt" 'hava'
+          Fare 200 200
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
+          Bekle 'hava gelsin' { Bul '14° 7°' }   # konum yokken Mersin
+          if (-not (Bul 'Mersin')) { throw 'şehir yazmıyor' }
+          Start-Sleep 2; Resim 'hava-kucuk'
+          # Fare gelince büyür, şehre tıklayınca kutu açılır
+          $k = (Pencere 'Hava').Current.BoundingRectangle; Write-Host "pencere: $k"
+          Fare ($k.Right - 20) ($k.Bottom - 10); Resim 'hava-buyuk'
+          $s = (Bul 'Şehir: Mersin').Current.BoundingRectangle
+          Fare ($s.Left + 20) ($s.Top + $s.Height / 2) -Tikla
+          Bekle 'şehir kutusu' { Bul 'Adana' 'Şehir seç' }
+          [Windows.Forms.SendKeys]::SendWait('B'); Bekle 'iller süzülsün' { (Bul 'Balıkesir' 'Şehir seç') -and -not (Bul 'Adana' 'Şehir seç') }
+          Resim 'hava-sehir'
+          [Windows.Forms.SendKeys]::SendWait('{DOWN}{ENTER}'); Bekle 'şehir değişsin' { Bul 'Bartın' }
+          if ((Get-Content "$veri\hava.txt")[4, 5] -join ',' -ne '0,Bartın') { throw "yazılmadı: $(Get-Content "$veri\hava.txt")" }
+          # Menüden de açılır
+          $c = (Bul 'Ayarlar').Current.BoundingRectangle; Fare ($c.Left + 12) ($c.Top + 12) -Tikla; Resim 'hava-ayar'
+          [Windows.Forms.SendKeys]::SendWait('{DOWN}{ENTER}'); Bekle 'menüden şehir kutusu' { Bul 'Adana' 'Şehir seç' }; Start-Sleep 1
+          if (-not (Bul 'Adana' 'Şehir seç')) { throw 'şehir kutusu hemen kapandı' }
+          [Windows.Forms.SendKeys]::SendWait('{ESC}'); Fare 200 200; if (Pencere 'Şehir seç') { throw 'şehir kutusu kapanmadı' }
+          # Büyükken sürüklenir, küçülünce orada kalır; yeni yerde ekranın içine doğru büyür
+          Fare ($k.Right - 20) ($k.Bottom - 10); [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+          foreach ($i in 1..5) { [void][Win.Api]::SetCursorPos($k.Right - 20 - 100 * $i, $k.Bottom - 10 - 80 * $i); Start-Sleep -Milliseconds 100 }
+          [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1; Fare 5 5; Start-Sleep 2; Resim 'hava-tasindi'
+          $y = Get-Content "$veri\hava.txt"; $k2 = (Pencere 'Hava').Current.BoundingRectangle; Write-Host "taşındı: $k2, $($y -join ' ')"
+          if ([Math]::Abs($k2.Left - [double]$y[0]) -gt 1 -or [Math]::Abs($k2.Top - [double]$y[1]) -gt 1) { throw 'bırakıldığı yerde durmuyor' }
+          $w | Stop-Process -Force; Start-Sleep 1
+          # İnternet yoksa söyler; boyut ayarı uygulanır
+          $env:WIDGY_HAVA_DENEME = "$PWD\yok.json"; Set-Content "$veri\hava.txt" '100', '100', '2', '1', '0', 'Kahramanmaraş', '37.58', '36.93'
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru
+          Bekle 'okunamadı yazsın' { Bul 'Hava okunamadı' }; Start-Sleep 1; Resim 'hava-yok'
+          $k3 = (Pencere 'Hava').Current.BoundingRectangle; if ([Math]::Abs($k3.Width - $k.Width * 1.25) -gt 2) { throw "boyut uygulanmadı: $k3" }
+          $w | Stop-Process -Force; Start-Sleep 1
+          # GECICI: görüntüler günlüğe
+          foreach ($ad in 'hava-kucuk', 'hava-buyuk', 'hava-sehir', 'hava-ayar', 'hava-tasindi', 'hava-yok') {
+            $r = [Drawing.Bitmap]::FromFile("$PWD\$ad.png")
+            $kutu = if ($ad -eq 'hava-tasindi') { $k2 } elseif ($ad -eq 'hava-yok') { $k3 } else { $k }
+            $x = [Math]::Max(0, [int]$kutu.Left - 270); $u = [Math]::Max(0, [int]$kutu.Top - 60)
+            $kes = New-Object Drawing.Rectangle $x, $u, ([Math]::Min(700, $r.Width - $x)), ([Math]::Min(420, $r.Height - $u))
+            $m = New-Object IO.MemoryStream; $r.Clone($kes, $r.PixelFormat).Save($m, [Drawing.Imaging.ImageFormat]::Png)
+            $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "RESIM:${ad}:$($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }
+          }
+
       - name: Defterler son halini hatırlar
         run: |
           $ErrorActionPreference = 'Stop'

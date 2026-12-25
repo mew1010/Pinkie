@@ -7,8 +7,9 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Pinkie** | Spiralli not defteri |
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
+| **Hava** | Sıcaklık, yağışın saati, önümüzdeki dört saat ve beş gün |
 
-Sürüm: 0.9.0
+Sürüm: 0.10.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 
@@ -63,7 +64,7 @@ Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut 
 
 ## Mıknatıs
 
-Sürüklediğin Müzik kartı ya da defter ötekinin kenarına yaklaşınca yapışır; bitişik duranlar birlikte taşınır. Ayırmak için `Ctrl` basılıyken sürükle. İkisi de Limitler'in çubuğuna yapışabilir, ama çubuk ekranın kenarında kalır, onlarla taşınmaz.
+Sürüklediğin Müzik ya da Hava kartı veya defter ötekinin kenarına yaklaşınca yapışır; bitişik duranlar birlikte taşınır. Ayırmak için `Ctrl` basılıyken sürükle. Hepsi Limitler'in çubuğuna yapışabilir, ama çubuk ekranın kenarında kalır, onlarla taşınmaz.
 
 ## Müzik
 
@@ -73,6 +74,14 @@ Sürüklediğin Müzik kartı ya da defter ötekinin kenarına yaklaşınca yap�
 - Dişliden ya da sağ tıkla: boyut, zemin (kapak, siyah, saydam), hep üstte.
 - Spotify, tarayıcı ve Windows'un medya denetimine bildiren öteki oynatıcılarla çalışır. Hesap bağlamak gerekmez, internete çıkmaz.
 - Masaüstünde durur; sürüklediğin yeri hatırlar. Oynatıcının desteklemediği düğme soluk kalır.
+
+## Hava
+
+- Küçük kartta şimdiki sıcaklık, yanında gri olarak bugünün en düşüğü, şehir ve yağışın ne zaman başlayacağı ya da dineceği yazar. Yağış beklenmiyorsa alt satır çıkmaz.
+- Fare üstüne gelince büyür: önümüzdeki dört saat ve yarından başlayan beş gün.
+- Şehri Windows'un konumundan bulur (en yakın il); konum kapalıysa Mersin gelir. Şehrin adına tıklayıp başkasını seçebilirsin: iller hemen süzülür, üç harften sonra ilçeler ve yurt dışı da çıkar.
+- Dişliden ya da sağ tıkla: şehir, boyut, hep üstte. Zemini saydam siyahtır.
+- Yarım saatte bir yenilenir. İnternet yoksa son bilgi kalır, ne kadar eski olduğu yazar. Bilgi [Open-Meteo](https://open-meteo.com)'dan gelir (CC BY 4.0); hesap gerekmez, oraya yalnızca şehrin koordinatı ve aradığın ad gider.
 
 ## Derleme
 

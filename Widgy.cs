@@ -35,7 +35,8 @@ public partial class Uygulama
             return widgetlar ?? (widgetlar = new List<Widget> {
                 new Widget { Kod = "pinkie", Ad = "Pinkie", Aciklama = "Spiralli not defteri", Resim = SecimPenceresi.DefterResmi, Acik = () => PinkieAcik, Ac = PinkieAc, Kapat = PinkieKapat },
                 new Widget { Kod = "limitler", Ad = "Limitler", Aciklama = "Claude, Gemini ve ChatGPT limitlerin", Resim = SecimPenceresi.LimitResmi, Acik = () => limit != null, Ac = LimitAc, Kapat = LimitKapat },
-                new Widget { Kod = "muzik", Ad = "Müzik", Aciklama = "Çalan parça ve düğmeleri", Resim = SecimPenceresi.MuzikResmi, Acik = () => muzik != null, Ac = MuzikAc, Kapat = MuzikKapat }
+                new Widget { Kod = "muzik", Ad = "Müzik", Aciklama = "Çalan parça ve düğmeleri", Resim = SecimPenceresi.MuzikResmi, Acik = () => muzik != null, Ac = MuzikAc, Kapat = MuzikKapat },
+                new Widget { Kod = "hava", Ad = "Hava", Aciklama = "Şehrinin havası, yağmur ne zaman", Resim = SecimPenceresi.HavaResmi, Acik = () => hava != null, Ac = HavaAc, Kapat = HavaKapat }
             });
         }
     }
@@ -193,12 +194,30 @@ public partial class Uygulama
         muzik = null;
         if (m != null) m.Close();
     }
+
+    // ---- Hava (Hava.cs) ----
+
+    HavaWidget hava;
+
+    void HavaAc()
+    {
+        hava = new HavaWidget(this, Path.Combine(VeriKlasoru, "hava.txt"));
+        hava.Closed += (s, e) => { if (s == hava && !Kapaniyor) MasaustuGelince(() => s != hava, HavaAc); };
+        hava.Show();
+    }
+
+    void HavaKapat()
+    {
+        var h = hava;
+        hava = null;
+        if (h != null) h.Close();
+    }
 }
 
 // Kartlar: tıklanan widget masaüstüne gelir, yeniden tıklanınca gider.
 public class SecimPenceresi : Window
 {
-    const double En = 770;
+    const double En = 900;
     readonly Uygulama app;
     readonly List<ToggleButton> kartlar = new List<ToggleButton>();
     readonly CheckBox baslangic;
@@ -292,7 +311,7 @@ public class SecimPenceresi : Window
   </StackPanel.Resources>
   <TextBlock Text='Masaüstünde ne olsun?' FontSize='22' FontWeight='SemiBold' Margin='24,20,24,2'/>
   <TextBlock Text='Tıkla, hemen gelsin. Birden fazla seçebilirsin.' FontSize='13.5' Opacity='0.7' Margin='24,0,24,8'/>
-  <UniformGrid x:Name='kartlar' Columns='3' Margin='14,0'/>
+  <UniformGrid x:Name='kartlar' Columns='4' Margin='14,0'/>
   <CheckBox x:Name='baslangic' Content='Windows ile başlat' Margin='24,10,24,8' FontSize='13' HorizontalAlignment='Left' VerticalContentAlignment='Center'/>
   <DockPanel Margin='24,4,24,18'>
     <Button x:Name='guncelle' DockPanel.Dock='Right' Cursor='Hand' FontSize='12.5' Foreground='White'>
@@ -328,6 +347,16 @@ public class SecimPenceresi : Window
   <Border Canvas.Left='82' Canvas.Top='39' Width='78' Height='7' CornerRadius='3.5' Background='White'/>
   <Border Canvas.Left='82' Canvas.Top='51' Width='50' Height='5' CornerRadius='2.5' Background='#A99BB5'/>
   <Path Data='M93,66V80L83,73Z M112,65V81L125,73Z M144,66V80L154,73Z' Fill='White'/>
+</Canvas>";
+
+    public const string HavaResmi = @"
+<Canvas Width='200' Height='120'>
+  <Border Canvas.Left='14' Canvas.Top='22' Width='172' Height='76' CornerRadius='14' Background='#26282E'/>
+  <Ellipse Canvas.Left='32' Canvas.Top='32' Width='26' Height='26' Fill='#FFC447'/>
+  <Path Data='M40,74H66A9,9 0 0 0 67,56A14,14 0 0 0 40,54A10,10 0 0 0 40,74Z' Fill='#E6EBF1'/>
+  <Path Data='M45,79L42,87 M55,79L52,87 M65,79L62,87' Stroke='#5FB0FF' StrokeThickness='3.4' StrokeStartLineCap='Round' StrokeEndLineCap='Round'/>
+  <TextBlock Canvas.Left='92' Canvas.Top='29' Text='14°' FontSize='32' FontWeight='SemiBold' Foreground='White'/>
+  <Border Canvas.Left='93' Canvas.Top='77' Width='74' Height='7' CornerRadius='3.5' Background='#7CC0FF'/>
 </Canvas>";
 
     public const string LimitResmi = @"

@@ -5,14 +5,14 @@ $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 # A running exe cannot be overwritten, but it can be renamed.
-$winmd = "$env:WINDIR\System32\WinMetadata"   # Müzik: Windows'un medya denetimi
+$winmd = "$env:WINDIR\System32\WinMetadata"   # Müzik: Windows'un medya denetimi; Hava: konumu
 $old = "eski-{0:yyyyMMddHHmmss}.exe" -f (Get-Date)
 if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
 & "$net\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:widgy.ico /resource:widgy.ico /resource:surum.json /out:Widgy.exe "/lib:$net\WPF" `
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
     /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll `
-    /r:$winmd\Windows.Foundation.winmd /r:$winmd\Windows.Media.winmd /r:$winmd\Windows.Storage.winmd `
-    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Muzik.cs SesDuzeyi.cs Miknatis.cs Guncelle.cs
+    /r:$winmd\Windows.Foundation.winmd /r:$winmd\Windows.Media.winmd /r:$winmd\Windows.Storage.winmd /r:$winmd\Windows.Devices.winmd `
+    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Muzik.cs Hava.cs SesDuzeyi.cs Miknatis.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'
@@ -42,6 +42,18 @@ try {
     [IO.File]::WriteAllText($f, '[{"Boy":220,"En":240,"Metin":"a","Renk":1,"X":1,"Y":2}]')
     $old = $depo.GetMethod('Oku').Invoke($null, @($f))[0]
     if ($old.Metin -ne 'a' -or $old.Liste -or $old.SonTarih -or $old.Silindi) { throw 'Old file format failed' }
+    # Weather: next rain start/stop with the right Turkish suffix, city search, nearest province.
+    $t0 = [DateTime]'2026-12-25'; $codes = @(3) * 48; 17..18 | ForEach-Object { $codes[$_] = 61 }; 23..24 | ForEach-Object { $codes[$_] = 73 }
+    $times = 0..47 | ForEach-Object { '"' + $t0.AddHours($_).ToString('yyyy-MM-ddTHH:00') + '"' }
+    $json = '{"utc_offset_seconds":10800,"current":{"temperature_2m":14.2,"weather_code":2,"is_day":1},"hourly":{"time":[' + ($times -join ',') + '],"temperature_2m":[' + ((0..47) -join ',') + '],"weather_code":[' + ($codes -join ',') + ']},"daily":{"time":["2026-12-25"],"weather_code":[null],"temperature_2m_max":[14],"temperature_2m_min":[7]}}'
+    $hava = $asm.GetType('Hava'); $v = $asm.GetType('HavaVerisi')::Coz([Text.Encoding]::UTF8.GetBytes($json))
+    $rain = 'ya' + [char]0x11F + 'mur'; $starts = 'ba' + [char]0x15F + 'l' + [char]0x131 + 'yor'
+    foreach ($c in @(15.6, 3, $false, "17.00'de $rain $starts"), @(15.6, 3, $true, "17.00'de $rain"), @(17.2, 61, $false, "19.00'da $rain diniyor"), @(20, 3, $false, "23.00'te kar $starts"), @(23.5, 73, $false, "01.00'de kar diniyor"), @(26, 3, $false, $null)) {
+        $got = $hava::Haber($v, $t0.AddHours($c[0]), $c[1], $c[2]); if ($got -ne $c[3]) { throw "Weather text failed: $got, expected $($c[3])" }
+    }
+    $sehir = $asm.GetType('Sehir')
+    if ($sehir::Iller.Count -ne 81 -or $sehir::Ara('igd').Count -ne 1 -or $sehir::Ara('IST').Count -ne 1 -or $sehir::Ara('b').Count -ne 10) { throw 'City search failed' }
+    if ($sehir::Yakin(36.6, 34.3).Ad -ne 'Mersin' -or $sehir::Yakin(52.5, 13.4)) { throw 'Nearest province failed' }
     $gun = $asm.GetType('Gun')
     if ($gun::Kalan(12) -notlike '12 g?n kald?' -or $gun::Kalan(-2) -notlike '2 g?n ge?ti') { throw 'Day text failed' }
     foreach ($c in @(29, $false), @(30, $true)) {

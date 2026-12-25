@@ -469,7 +469,7 @@ public class MuzikWidget : Window, IMiknatisli
     }
 
     // Windows'un içindeki derleyici, Windows işlemlerini doğrudan await edemiyor.
-    static Task<T> Bekle<T>(Windows.Foundation.IAsyncOperation<T> islem)
+    public static Task<T> Bekle<T>(Windows.Foundation.IAsyncOperation<T> islem)
     {
         var t = new TaskCompletionSource<T>();
         islem.Completed = (i, durum) => { try { t.SetResult(i.GetResults()); } catch (Exception h) { t.SetException(h); } };
