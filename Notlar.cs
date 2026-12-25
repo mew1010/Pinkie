@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.8.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.8.3.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.8.3")]
+[assembly: System.Reflection.AssemblyVersion("0.9.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.9.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.9.0")]
 
 [DataContract]
 public class Sayfa
@@ -2372,9 +2372,10 @@ public partial class Uygulama : Application{
             new WF.MenuItem("Notlarda ara", (s, e) => AramaAc()),
             new WF.MenuItem("-")
         };
-        tepsi.ContextMenu = new WF.ContextMenu(new[] { new WF.MenuItem("Widget seç…", (s, e) => SecimAc()), new WF.MenuItem("Güncelle  ·  Sürüm " + Surum, (s, e) => GuncellemeBak(false, true)), new WF.MenuItem("-") }
+        var limitUstte = new WF.MenuItem("Limitler hep üstte", (s, e) => limit.UstteDegis());
+        tepsi.ContextMenu = new WF.ContextMenu(new[] { new WF.MenuItem("Widget seç…", (s, e) => SecimAc()), limitUstte, new WF.MenuItem("Güncelle  ·  Sürüm " + Surum, (s, e) => GuncellemeBak(false, true)), new WF.MenuItem("-") }
             .Concat(notOgeleri).Concat(new[] { new WF.MenuItem("Çıkış", (s, e) => Cik()) }).ToArray());
-        tepsi.ContextMenu.Popup += (s, e) => { foreach (var m in notOgeleri) m.Visible = PinkieAcik; };
+        tepsi.ContextMenu.Popup += (s, e) => { foreach (var m in notOgeleri) m.Visible = PinkieAcik; limitUstte.Visible = limit != null; limitUstte.Checked = limit != null && limit.Ustte; };
         tepsi.BalloonTipClicked += (s, e) =>
         {
             if (!balonGuncelleme) { foreach (var p in Windows.OfType<NotPenceresi>().Where(p => p.IsVisible)) p.OneAl(); return; }

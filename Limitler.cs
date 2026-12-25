@@ -33,7 +33,6 @@ public class LimitSatiri
     [DataMember(Name = "model")] public string Model;      // yalnızca bir modele özel limitte dolu
     [DataMember(Name = "used")] public double Dolu;
     [DataMember(Name = "reset")] public string Sifirlanma;
-    [DataMember(Name = "today")] public double? Bugun;
     [DataMember(Name = "days")] public List<double?> Gunler;
 
     // PowerShell 5.1 boş alanı {} yazabilir; o da "" olarak gelir.
@@ -75,37 +74,24 @@ public class LimitVerisi
 [DataContract]
 public class LimitAyari
 {
-    [DataMember(Name = "style")] public string Gorunum;         // modern, classic (Klasik.cs)
-    [DataMember(Name = "left")] public double? Sol;             // klasik kartın yeri
-    [DataMember(Name = "top")] public double? Ust;
-    [DataMember(Name = "mini")] public bool? Kucuk;             // klasik: fare yokken küçülsün
     [DataMember(Name = "side")] public string Kenar;            // left, right, top
     [DataMember(Name = "y")] public double? Y;                  // kenar boyunca orta noktası, 0-1
     [DataMember(Name = "screen")] public string Ekran;
     [DataMember(Name = "rings")] public bool? Halkalar;         // fare yokken de halkalar dursun
     [DataMember(Name = "above")] public bool? Ustte;
     [DataMember(Name = "scale")] public double? Olcek;
-    [DataMember(Name = "background")] public string Zemin;      // glass, black, clear (saydamlığı opacity)
-    [DataMember(Name = "opacity")] public double? Opaklik;
     [DataMember(Name = "notify")] public bool? Bildirim;
-    [DataMember(Name = "refresh")] public double? Yenileme;
-    [DataMember(Name = "countdown")] public bool? GeriSayim;
     [DataMember(Name = "gemini")] public string GeminiAdi;      // agy paketi bildirmiyor, adı elle yazılır
     [DataMember(Name = "hidden")] public List<string> Gizli;
 
     public void Tamamla()
     {
-        if (Gorunum != "classic") Gorunum = "modern";
-        Kucuk = Halkalar = true; // Seçeneği kalktı; eski dosyada kapalıysa da açılır.
+        Halkalar = true; // Seçeneği kalktı; eski dosyada kapalıysa da açılır.
         if (Kenar != "left" && Kenar != "top") Kenar = "right";
         Y = Y >= 0 && Y <= 1 ? Y : 0.4;
         Ustte = Ustte ?? true;
         Olcek = Olcek >= 0.6 && Olcek <= 2 ? Olcek : 1;
-        Opaklik = Opaklik >= 0.5 && Opaklik <= 1 ? Opaklik : 1;
-        if (Zemin != "glass" && Zemin != "black" && Zemin != "clear") Zemin = Opaklik < 1 ? "clear" : "glass";
         Bildirim = Bildirim ?? true;
-        Yenileme = Yenileme >= 1 && Yenileme <= 60 ? Yenileme : 1;
-        GeriSayim = GeriSayim ?? false;
         if (string.IsNullOrWhiteSpace(GeminiAdi)) GeminiAdi = "Gemini";
         Gizli = (Gizli ?? new List<string>()).Where(LimitWidget.Hesaplar.Contains).Distinct().ToList();
         if (Gizli.Count == LimitWidget.Hesaplar.Length) Gizli.Clear();
@@ -137,7 +123,6 @@ public class Govde : FrameworkElement
     public const double Kose = 18;
     public Geometry Sekil = Geometry.Empty;
     public Brush Renk = Brushes.Black;
-    public Pen Kenar; // camda ince ışık çizgisi
     public Point Disli;
     public double DisliYari;
     // Görünmez ama fareyi tutan alan: çubuktan dişliye giderken fare widget'tan çıkmış sayılmaz. Saydamlık 0 olsa tıklama arkaya geçerdi.
@@ -186,8 +171,8 @@ public class Govde : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         if (DisliYari > 0.5 && !Kopru.IsEmpty) dc.DrawRectangle(neredeyseSaydam, null, Kopru);
-        dc.DrawGeometry(Renk, Kenar, Sekil);
-        if (DisliYari > 0.5) dc.DrawEllipse(Renk, Kenar, Disli, DisliYari, DisliYari);
+        dc.DrawGeometry(Renk, null, Sekil);
+        if (DisliYari > 0.5) dc.DrawEllipse(Renk, null, Disli, DisliYari, DisliYari);
     }
 }
 
@@ -274,6 +259,8 @@ public partial class LimitWidget : Window, IMiknatisli
 
         disli = Cizim("M12,15.2A3.2,3.2 0 1 0 12,8.8A3.2,3.2 0 1 0 12,15.2Z M10.3,2.8H13.7L14.3,5.4L16.3,6.5L18.8,5.7L20.5,8.7L18.6,10.5V13.5L20.5,15.3L18.8,18.3L16.3,17.5L14.3,18.6L13.7,21.2H10.3L9.7,18.6L7.7,17.5L5.2,18.3L3.5,15.3L5.4,13.5V10.5L3.5,8.7L5.2,5.7L7.7,6.5L9.7,5.4Z", 20, beyaz, null, 1.7);
         disli.IsHitTestVisible = false;
+        Content = tuval;
+        govde.Renk = Firca("#BF000000");
         icerik.Children.Add(halkalar);
         icerik.Children.Add(ucan);
         icerik.Children.Add(panel);
@@ -281,44 +268,41 @@ public partial class LimitWidget : Window, IMiknatisli
         tuval.Children.Add(icerik);
         tuval.Children.Add(nokta);
         tuval.Children.Add(disli);
-        KlasikKur();
-        LocationChanged += (s, e) => CamYerlestir();
-        kKart.LayoutUpdated += (s, e) => { if (Klasik) CamYerlestir(); };
 
-        MouseEnter += (s, e) => { ayrilma.Stop(); if (!yakin) { yakin = true; Seviye(); } if (Klasik) { KlasikAc(true); return; } if (durum == Durum.Kapali) Gec(Durum.Cubuk); else Hedefle(); };
-        MouseLeave += (s, e) => { ayrilma.Stop(); ayrilma.Interval = TimeSpan.FromMilliseconds(DateTime.Now < gecisSonu ? 4000 : durum == Durum.Panel ? 1500 : 900); ayrilma.Start(); };
+        MouseEnter += (s, e) => { ayrilma.Stop(); if (!yakin) { yakin = true; Seviye(); } if (durum == Durum.Kapali) Gec(Durum.Cubuk); else Hedefle(); };
+        MouseLeave += (s, e) => { ayrilma.Stop(); ayrilma.Interval = TimeSpan.FromMilliseconds(durum == Durum.Panel ? 1500 : 900); ayrilma.Start(); };
         ayrilma.Tick += (s, e) =>
         {
             ayrilma.Stop();
             if (IsMouseOver || tutulan != null) return;
             yakin = false;
             Seviye();
-            if (Klasik) { KlasikAc(false); return; }
             uzerinde = -1;
             Gec(ayar.Halkalar == true || igne >= 0 ? Durum.Cubuk : Durum.Kapali);
         };
         MouseMove += FareGezdi;
         MouseLeftButtonDown += (s, e) =>
         {
-            if (!Klasik && panel.IsMouseOver) return;
-            klasikBas = new Point(Left, Top);
+            if (panel.IsMouseOver) return;
             tutulan = WF.Cursor.Position;
             tasindi = false;
             CaptureMouse();
         };
-        MouseLeftButtonUp += (s, e) => { if (tutulan == null) return; var y = e.GetPosition(tuval); bool tasinan = tasindi; ReleaseMouseCapture(); if (!tasinan && !Klasik) Tikla(y); };
-        LostMouseCapture += (s, e) => { if (tutulan == null) return; tutulan = null; Seviye(); if (tasindi) { if (Klasik) { ayar.Sol = Left; ayar.Ust = Top; KlasikYerlestir(); } Kaydet(); CamBak(); } if (!IsMouseOver) ayrilma.Start(); };
+        MouseLeftButtonUp += (s, e) => { if (tutulan == null) return; var y = e.GetPosition(tuval); bool tasinan = tasindi; ReleaseMouseCapture(); if (!tasinan) Tikla(y); };
+        LostMouseCapture += (s, e) => { if (tutulan == null) return; tutulan = null; Seviye(); if (tasindi) Kaydet(); if (!IsMouseOver) ayrilma.Start(); };
 
+        var ustte = new WF.MenuItem("Hep üstte", (s, e) => UstteDegis());
         tepsi.ContextMenu = new WF.ContextMenu(new[] {
+            ustte,
             new WF.MenuItem("Son 7 gün", (s, e) => PaneliAc(0)),
             new WF.MenuItem("Şimdi yenile", (s, e) => ElleYenile()),
             new WF.MenuItem("Ayarlar", (s, e) => PaneliAc(1)),
             new WF.MenuItem("Widget seç…", (s, e) => app.SecimAc()) });
-        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) { if (Klasik) KlasikSayfaAc(Sayfa.Limitler); else PaneliAc(0); } };
+        tepsi.ContextMenu.Popup += (s, e) => ustte.Checked = Ustte;
+        tepsi.MouseClick += (s, e) => { if (e.Button == WF.MouseButtons.Left) PaneliAc(0); };
 
         SourceInitialized += (s, e) =>
         {
-            CamBak();
             Yerlestir();
             Seviye();
             // Bulunduğu yerde, kenarın içinden çıksın.
@@ -359,12 +343,14 @@ public partial class LimitWidget : Window, IMiknatisli
         catch (Exception) { } // Yazılamazsa ayar bu açılışta yine geçerlidir.
     }
 
+    public bool Ustte { get { return ayar.Ustte == true; } }
+    public void UstteDegis() { Degistir(() => ayar.Ustte = !Ustte); }
     void Degistir(Action is_) { is_(); Kaydet(); Seviye(); Yerlestir(); Yenile(); }
 
     // Hep üstte kapalıysa en alta: masaüstünde dursun, pencerelerin üstüne çıkmasın. Fare üstündeyken ya da panel açıkken öne gelir.
     void Seviye()
     {
-        Topmost = ayar.Ustte == true || yakin || durum == Durum.Panel || Klasik && kAcik && (kOnde || kSayfa != Sayfa.Limitler);
+        Topmost = ayar.Ustte == true || yakin || durum == Durum.Panel;
         // Öteki hep üstte pencereler de kutuyu örtmesin diye fare gelince onların da önüne geçer.
         if (!Topmost || yakin) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(Topmost ? -1 : 1), 0, 0, 0, 0, 0x13);
     }
@@ -380,12 +366,12 @@ public partial class LimitWidget : Window, IMiknatisli
     double HucreBoyu { get { return Yatay ? Cubuk : Hucre; } }
     double HucreBasi { get { return (CubukBoyu - gosterilen.Count * HucreBoyu) / 2; } }
     Point Yer(double uzaklik, double boyunca) { return Yatay ? new Point(boyunca, uzaklik) : new Point(Sagda ? En - uzaklik : uzaklik, boyunca); }
-    // Mıknatıs: çubuğa yapışılır ama çubuk ekranın kenarında kalır. Eski kart fareyle büyüyüp küçüldüğü için katılmaz.
+    // Mıknatıs: çubuğa yapışılır ama çubuk ekranın kenarında kalır.
     public Rect Cerceve
     {
         get
         {
-            if (Klasik || durum != Durum.Cubuk) return Rect.Empty;
+            if (durum != Durum.Cubuk) return Rect.Empty;
             double o = ayar.Olcek.Value;
             var r = new Rect(Yer(0, aUst.Hedef), Yer(CubukDerin, aAlt.Hedef));
             return new Rect(Left + r.X * o, Top + r.Y * o, r.Width * o, r.Height * o);
@@ -403,7 +389,6 @@ public partial class LimitWidget : Window, IMiknatisli
     {
         var kaynak = PresentationSource.FromVisual(this);
         if (kaynak == null) return;
-        if (Klasik) { KlasikYerlestir(); return; }
         var m = kaynak.CompositionTarget.TransformFromDevice;
         var e = EkranAlani();
         ekranAlani = e;
@@ -456,7 +441,6 @@ public partial class LimitWidget : Window, IMiknatisli
         {
             if (!tasindi && Math.Abs(imlec.X - tutulan.Value.X) + Math.Abs(imlec.Y - tutulan.Value.Y) < 8) return;
             tasindi = true;
-            if (Klasik) { KlasikTasi(imlec); return; }
             var ekran = WF.Screen.FromPoint(imlec);
             var a = ekran.WorkingArea;
             ayar.Ekran = ekran.DeviceName;
@@ -469,7 +453,6 @@ public partial class LimitWidget : Window, IMiknatisli
             Yerlestir();
             return;
         }
-        if (Klasik) return;
         var p = e.GetPosition(tuval);
         bool disliUstu = Disli_(p);
         Cursor = disliUstu || !panel.IsMouseOver && durum != Durum.Panel ? Cursors.Hand : Cursors.Arrow;
@@ -522,7 +505,6 @@ public partial class LimitWidget : Window, IMiknatisli
     void PaneliAc(int hangi)
     {
         sekme = hangi;
-        if (Klasik) { KlasikSayfaAc(hangi == 0 ? Sayfa.Gunler : Sayfa.Ayarlar); return; }
         PaneliKur();
         Gec(Durum.Panel);
         // Tepsiden açıldıysa fare hiç uğramayabilir; açık kalmasın.
@@ -547,7 +529,6 @@ public partial class LimitWidget : Window, IMiknatisli
 
     void Hedefle()
     {
-        if (Klasik) return;
         double boy = durum == Durum.Kapali ? 46 : durum == Durum.Cubuk ? CubukBoyu : Yatay ? Panel : panelBoyu;
         double alttaki = durum == Durum.Kapali ? 0 : DisliYeri;
         double ust = Sigdir(merkez - (boy + alttaki) / 2, boy + alttaki);
@@ -599,13 +580,6 @@ public partial class LimitWidget : Window, IMiknatisli
         double dt = sonKare == TimeSpan.Zero ? 1 / 60.0 : Math.Min(0.04, (an - sonKare).TotalSeconds);
         sonKare = an;
         bool degerler = DegerleriOynat(dt);
-        if (Klasik)
-        {
-            if (degerler) return;
-            ciziliyor = false;
-            CompositionTarget.Rendering -= Kare;
-            return;
-        }
         // Windows'ta animasyonlar kapalıysa doğrudan son hale geçilir.
         bool aninda = !SystemParameters.ClientAreaAnimation;
 
@@ -636,7 +610,6 @@ public partial class LimitWidget : Window, IMiknatisli
         govde.DisliYari = 20 * oDisli.Deger;
         var kUc = Yer(0, aUst.Deger - 10);
         govde.Kopru = !yakin ? Rect.Empty : new Rect(kUc, Yer(Math.Max(CubukDerin, aEn.Deger) + 12, son + DisliYeri + 14));
-        CamYerlestir();
         govde.InvalidateVisual();
         icerik.Clip = govde.Sekil;
 
@@ -669,10 +642,6 @@ public partial class LimitWidget : Window, IMiknatisli
         gosterilen = Hesaplar.Where(h => !ayar.Gizli.Contains(h)).ToList();
         if (igne >= gosterilen.Count) igne = -1;
         if (uzerinde >= gosterilen.Count) uzerinde = -1;
-        CamBak();
-        if (Klasik) { KlasikDoldur(); TepsiYaz(); return; }
-        govde.Renk = ZeminFirca(0);
-        govde.Kenar = Camli ? camKenari : null;
         halkalar.Children.Clear();
         halkaCizim.Clear();
         for (int i = 0; i < gosterilen.Count; i++) HalkaKur(i);
@@ -713,11 +682,10 @@ public partial class LimitWidget : Window, IMiknatisli
         return ad == "Gemini" ? ayar.GeminiAdi : h != null && !string.IsNullOrEmpty(h.Plan) ? h.Plan : ad;
     }
 
-    string Zaman(LimitSatiri l, bool ters = false)
+    static string Zaman(LimitSatiri l)
     {
         var d = l.Biter;
         if (d == null) return "";
-        if ((ayar.GeriSayim == true) == ters) return d.Value.ToString(d.Value.Date == DateTime.Today ? "HH:mm" : "ddd HH:mm", tr);
         double m = Math.Max(0, Math.Ceiling((d.Value - DateTime.Now).TotalMinutes)), s = Math.Floor(m / 60);
         return m < 60 ? m + " dk" : s < 24 ? s + " sa " + m % 60 + " dk" : Math.Floor(s / 24) + " gün " + s % 24 + " sa";
     }
@@ -745,7 +713,7 @@ public partial class LimitWidget : Window, IMiknatisli
     // Görünen yüzdeler: yeni okuma gelince eski değerden kayar, ilk okumada sıfırdan dolar.
     readonly Dictionary<string, Yay> gorunen = new Dictionary<string, Yay>();
     // Görünen değer değiştikçe çizimi tazeleyenler; içerik yeniden kurulunca listesi boşalır.
-    readonly List<Action> halkaCizim = new List<Action>(), ucanCizim = new List<Action>(), kartCizim = new List<Action>();
+    readonly List<Action> halkaCizim = new List<Action>(), ucanCizim = new List<Action>();
 
     Yay Gorunen(string ad, LimitSatiri l)
     {
@@ -764,7 +732,7 @@ public partial class LimitWidget : Window, IMiknatisli
     {
         bool degisti = false, suruyor = false;
         foreach (var y in gorunen.Values) if (y.Deger != y.Hedef) { degisti = true; suruyor |= y.Adim(dt, 0.05); }
-        if (degisti) foreach (var ciz in halkaCizim.Concat(ucanCizim).Concat(kartCizim)) ciz();
+        if (degisti) foreach (var ciz in halkaCizim.Concat(ucanCizim)) ciz();
         return suruyor;
     }
 
@@ -849,6 +817,8 @@ public partial class LimitWidget : Window, IMiknatisli
     double UcanBas { get { return Yatay || Sagda ? 18 : 6; } }
     double UcanSon { get { return Yatay || !Sagda ? 18 : 6; } }
 
+    static Size Olc(FrameworkElement x) { x.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); return x.DesiredSize; }
+
     double YaziEni(string metin, double punto, bool kalin = false)
     {
         var t = Yazi(metin, punto, null, kalin);
@@ -872,7 +842,7 @@ public partial class LimitWidget : Window, IMiknatisli
                 if (l == null || sayi == 2) continue;
                 bool ilk = sayi++ == 0;
                 double alt = ilk ? 11 : 10.5;
-                toplam += (ilk ? 0 : 14) + Math.Max(YaziEni("%" + Tam(l.Dolu), ilk ? 24 : 15, ilk), Math.Max(YaziEni(p.Ad, alt), l.Biter == null ? 0 : YaziEni("↻ " + Zaman(l), alt)));
+                toplam += (ilk ? 0 : 14) + Math.Max(YaziEni("%" + Tam(l.Dolu), ilk ? 24 : 16, ilk), Math.Max(YaziEni(p.Ad, alt), l.Biter == null ? 0 : YaziEni("↻ " + Zaman(l), alt)));
             }
             en = Math.Max(en, toplam);
         }
@@ -908,7 +878,7 @@ public partial class LimitWidget : Window, IMiknatisli
             if (l == null || sira.Children.Count == 2) continue;
             bool ilk = sira.Children.Count == 0;
             var k = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(ilk ? 0 : 14, 0, 0, 0) };
-            k.Children.Add(YuzdeYazi(Gorunen(ad, l), ilk ? 24 : 15, ilk ? beyaz : gri, ilk, ucanCizim));
+            k.Children.Add(YuzdeYazi(Gorunen(ad, l), ilk ? 24 : 16, ilk ? beyaz : gri, ilk, ucanCizim));
             k.Children.Add(Yazi(p.Ad, ilk ? 11 : 10.5, ilk ? soluk : sonuk));
             k.Children.Add(Yazi(l.Biter == null ? " " : "↻ " + Zaman(l), ilk ? 11 : 10.5, ilk ? soluk : sonuk));
             sira.Children.Add(k);
@@ -995,7 +965,7 @@ public partial class LimitWidget : Window, IMiknatisli
             foreach (var n in x.L.Gunler)
             {
                 var k = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-                k.Children.Add(new TextBlock { Text = n == null ? "–" : Yuzde(n.Value), FontSize = 11, Foreground = n == null ? soluk : beyaz, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 2) });
+                k.Children.Add(new TextBlock { Text = n == null ? "–" : "%" + Yuzde(n.Value), FontSize = 11, Foreground = n == null ? soluk : beyaz, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 2) });
                 if (n != null) k.Children.Add(new Border { Width = 26, Height = Math.Max(2, 38 * n.Value / enCok), CornerRadius = new CornerRadius(5), Background = renkler[x.Ad] });
                 sira.Children.Add(k);
             }
@@ -1009,9 +979,6 @@ public partial class LimitWidget : Window, IMiknatisli
     void AyarlariDoldur(Panel p)
     {
         var g = Grup(p, "Görünüm");
-        Satir(g, "Stil", Secim(new[] { "Modern", "Eski" }, i => Klasik == (i == 1), i => GorunumDegis(i == 1)));
-        string[] zeminler = { "black", "clear", "glass" };
-        Satir(g, "Zemin", Secim(new[] { "Siyah", "Saydam", "Cam" }, i => ayar.Zemin == zeminler[i], i => ayar.Zemin = zeminler[i]));
         double[] boylar = { 0.85, 1, 1.25 };
         Satir(g, "Boyut", Secim(new[] { "Küçük", "Normal", "Büyük" }, i => ayar.Olcek == boylar[i], i => ayar.Olcek = boylar[i]));
 
@@ -1026,11 +993,8 @@ public partial class LimitWidget : Window, IMiknatisli
         }
 
         g = Grup(p, "Davranış");
-        int[] araliklar = { 1, 5, 15 };
-        Satir(g, "Yenileme", Secim(new[] { "1 dk", "5 dk", "15 dk" }, i => ayar.Yenileme == araliklar[i], i => { ayar.Yenileme = araliklar[i]; sonraki = DateTime.Now.AddMinutes(araliklar[i]); }));
-        Satir(g, "Sıfırlanma", Secim(new[] { "Saat", "Kalan süre" }, i => (ayar.GeriSayim == true) == (i == 1), i => ayar.GeriSayim = i == 1));
         Satir(g, "Bildirimler", Anahtar("Bildirimler", ayar.Bildirim == true, pembe, () => ayar.Bildirim = ayar.Bildirim != true));
-        Satir(g, "Hep üstte", Anahtar("Hep üstte", ayar.Ustte == true, pembe, () => ayar.Ustte = ayar.Ustte != true));
+        Satir(g, "Hep üstte", Anahtar("Hep üstte", ayar.Ustte == true, pembe, () => ayar.Ustte = !Ustte));
         sonAnahtar = null;
 
         var alt = new DockPanel { Margin = new Thickness(2, 10, 0, 0) };
@@ -1092,6 +1056,11 @@ public partial class LimitWidget : Window, IMiknatisli
             sira.Children.Add(d);
         }
         return new Border { Background = oyuk, CornerRadius = new CornerRadius(8), Padding = new Thickness(2), Child = sira };
+    }
+
+    static DoubleAnimation Gecis(double bas, double son, int ms)
+    {
+        return new DoubleAnimation(bas, son, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } };
     }
 
     string sonAnahtar; // az önce basılan; topu yerine kayarak gelsin
@@ -1179,10 +1148,10 @@ public partial class LimitWidget : Window, IMiknatisli
     void Saat()
     {
         // Oyun ve videonun üstünde durmasın.
-        bool gizle = ayar.Ustte == true && SagTik.OndekiTamEkran(this);
+        bool gizle = Ustte && SagTik.OndekiTamEkran(this);
         if (gizle == IsVisible && tutulan == null) { if (gizle) Hide(); else { Show(); Seviye(); } }
         // Ekran takıldı, çıkarıldı ya da görev çubuğu yer değiştirdi.
-        if (tutulan == null && !Klasik && EkranAlani() != ekranAlani) Yerlestir();
+        if (tutulan == null && EkranAlani() != ekranAlani) Yerlestir();
         foreach (string ad in girisler.Keys.ToList())
         {
             if (!girisler[ad].HasExited) continue;
@@ -1192,7 +1161,7 @@ public partial class LimitWidget : Window, IMiknatisli
             Yenile();
         }
         // Süreler ilerlesin.
-        if (dakika != DateTime.Now.Minute) { bool ilk = dakika < 0; dakika = DateTime.Now.Minute; if (!ilk && !panel.IsMouseOver && !(Klasik && IsMouseOver)) Yenile(); }
+        if (dakika != DateTime.Now.Minute) { bool ilk = dakika < 0; dakika = DateTime.Now.Minute; if (!ilk && !panel.IsMouseOver) Yenile(); }
         if (!okunuyor && (yeniGiris.Count > 0 || DateTime.Now >= sonraki)) Oku();
     }
 
@@ -1206,7 +1175,7 @@ public partial class LimitWidget : Window, IMiknatisli
         // Girişten sonra yalnızca yeni hesap okunur; ötekilerin son değeri kalır.
         var istenenler = yeniGiris.Count > 0 ? yeniGiris.ToList() : gosterilen;
         bool hepsi = yeniGiris.Count == 0;
-        double bekle = 60 * ayar.Yenileme.Value;
+        double bekle = 60;
         bool betikHatasi = false;
         LimitVerisi gelen = null;
         string betik = System.IO.Path.Combine(klasor, "yaz.ps1");
@@ -1248,15 +1217,13 @@ public partial class LimitWidget : Window, IMiknatisli
     readonly HashSet<string> hatali = new HashSet<string>(); // son okuması başarısız hesaplar
     readonly Dictionary<string, DateTime> sonIyi = new Dictionary<string, DateTime>(); // hesabın son başarılı okuması
 
-    DateTime? SonOkuma { get { return sonIyi.Count == 0 ? (DateTime?)null : sonIyi.Values.Max(); } }
-
     // Okuma aksadıysa yüzdenin ne kadar eski olduğu başlıkta görünsün.
     string Eskilik(string ad)
     {
         DateTime iyi;
         if (Durumu(ad) != null || !sonIyi.TryGetValue(ad, out iyi)) return "";
         double dk = Math.Floor((DateTime.Now - iyi).TotalMinutes);
-        return dk < ayar.Yenileme.Value + 2 ? "" : " · " + (dk < 60 ? dk + " dk" : Math.Floor(dk / 60) + " sa") + " önce";
+        return dk < 3 ? "" : " · " + (dk < 60 ? dk + " dk" : Math.Floor(dk / 60) + " sa") + " önce";
     }
 
     // Okunmayan hesabın son değeri kalır; gelip geçici hatada da 10 dakika boyunca eski yüzde durur.

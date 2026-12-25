@@ -307,25 +307,20 @@ jobs:
           Fare ($a.Width / 2 - 114) ($ust + 35) -Tikla; Resim 'ustpanel'
           function Ayar { Get-Content $limitAyar -Raw | ConvertFrom-Json }
           $orta = $a.Width / 2
-          Fare ($orta - 91) ($ust + 423) -Tikla
+          Fare ($orta - 91) ($ust + 287) -Tikla
           if ((Ayar).notify -ne $false) { throw 'bildirim anahtarı kapatmadı' }
-          Fare ($orta - 91) ($ust + 457) -Tikla
+          Fare ($orta - 91) ($ust + 321) -Tikla
           if ((Ayar).above -ne $false) { throw 'hep üstte kapanmadı' }
-          Fare ($orta + 8) ($ust + 125) -Tikla; Resim 'siyah'
-          if ((Ayar).background -ne 'black') { throw 'zemin değişmedi' }
           # Ayarların en altındaki güncelleme satırı
           function LimitDugme($ad) { Bul ($ae::FromHandle([Win.Api]::FindWindow([NullString]::Value, 'Limitler'))) 'Descendants' $ad }
           $d = LimitDugme 'Güncelleme ara'; if ($d) { $d.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
           Bekle 'ayarlarda güncelleme bulunsun' { LimitDugme 'Güncelle' }; Resim 'ayarguncelle'
-          Fare ($orta - 92) ($ust + 125) -Tikla
-          if ((Ayar).background -ne 'glass') { throw 'zemin cama dönmedi' }
           Fare ($orta - 105) ($ust + 29) -Tikla
           # Halkaya tıklayınca yeni değer okunur
           $json = [IO.File]::ReadAllText("$PWD\limit.json"); [IO.File]::WriteAllText("$PWD\limit.json", $json.Replace('"used":73', '"used":8').Replace('"used":8,"reset":"' + $bes, '"used":8,"reset":"' + (Get-Date).AddMinutes(18).ToString('o')))
           Fare ($orta + 91) ($ust + 35) -Tikla; Resim 'yenilendi'; [IO.File]::WriteAllText("$PWD\limit.json", $json)
           Fare ($orta - 62) ($ust + 13) -Tikla; Resim 'carpi'
           if (@((Ayar).hidden) -notcontains 'ChatGPT') { throw 'çarpı hesabı gizlemedi' }
-          # Eski görünüm: panelden seçilir, kart küçülür ve büyür
           Fare ($orta + 58) ($ust + 35); Resim 'ikili'
           # Hep üstte kapalı: kutu fare varken seçim penceresinin önünde, fare gidince arkasında
           function Ustteki { [Win.Api]::GetAncestor([Win.Api]::WindowFromPoint((New-Object Drawing.Point ([int]($a.Right - $orta - 26)), ($a.Top + 170))), 2) -eq [Win.Api]::FindWindow([NullString]::Value, 'Limitler') }
@@ -333,12 +328,6 @@ jobs:
           if (-not (Ustteki) -or -not (Onde)) { throw 'bilgi kutusu pencerenin arkasında' }
           Fare 600 550; Start-Sleep 2
           if (Onde) { throw 'fare gidince arkaya dönmedi' }
-          Fare ($orta + 58) ($ust + 35); Fare ($orta - 86) ($ust + 35) -Tikla; Fare ($orta - 94) ($ust + 91) -Tikla; Resim 'eskiayar'
-          if ((Ayar).style -ne 'classic') { throw 'eski görünüm seçilmedi' }
-          Fare 600 550; Start-Sleep 5; Resim 'eskikucuk'
-          Fare 60 ($ust + 38); Resim 'eskibuyuk'
-          Fare 75 ($ust + 41) -Tikla; Resim 'eskidisli'
-          Fare 600 550; Start-Sleep 2
           # Hızlı kapat-aç
           (Kart 'Limitler').Toggle(); (Kart 'Limitler').Toggle()
           Bekle 'limitler yeniden açılsın' { LimitPenceresi }

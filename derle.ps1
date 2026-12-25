@@ -12,7 +12,7 @@ if (Test-Path Widgy.exe) { Move-Item Widgy.exe $old }
     /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll `
     /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.VisualBasic.dll `
     /r:$winmd\Windows.Foundation.winmd /r:$winmd\Windows.Media.winmd /r:$winmd\Windows.Storage.winmd `
-    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Klasik.cs Cam.cs Muzik.cs SesDuzeyi.cs Miknatis.cs Guncelle.cs
+    /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll Notlar.cs Sahne.cs Yazi.cs Simge.cs Aktar.cs Ekler.cs Esitle.cs Akilli.cs Ses.cs Yapraklar.cs Sablon.cs Cikartma.cs Widgy.cs Limitler.cs Muzik.cs SesDuzeyi.cs Miknatis.cs Guncelle.cs
 if ($LASTEXITCODE) {
     if (Test-Path $old) { Move-Item -Force $old Widgy.exe }
     throw 'Build failed'

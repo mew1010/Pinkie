@@ -8,7 +8,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 
-Sürüm: 0.8.3
+Sürüm: 0.9.0
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 
@@ -48,16 +48,14 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 
 ## Limitler
 
-- Ekranın kenarına yapışık bir çubuk olarak durur. Zemini duvar kâğıdının bulanık halidir (cam); Ayarlar › Zemin'den siyah ya da saydam yapılır.
-- Hesap başına iki halka: içte 5 saatlik, dışta ince gri haftalık limit. Halkanın üstüne gelince yüzdeler sıfırlanma saatleriyle açılır; açılan kutuya tıklayınca açık kalır, halkaya tıklayınca limitler yenilenir.
+- Ekranın kenarına yapışık bir çubuk olarak durur. Zemini saydam siyahtır.
+- Hesap başına iki halka: içte 5 saatlik, dışta ince gri haftalık limit. Halkanın üstüne gelince yüzdeler sıfırlanmaya kalan süreyle açılır; açılan kutuya tıklayınca açık kalır, halkaya tıklayınca limitler yenilenir.
 - 5 saatlik limitin sıfırlanmasına 20 dakikadan az kalınca, küçük görünümde haftalık yüzdenin yerine kalan süre yazar.
 - Kullanmadığın hesabı halkasındaki çarpıyla gizle; Ayarlar › Hesaplar'dan geri gelir.
 - Alttaki dişli paneli açar: son 7 gün ve ayarlar.
-- Ayarlar › Görünüm › **Eski**: masaüstünde istediğin yerde duran, çubuklu kart. Fare yokken tek satıra küçülür.
 - Sürükleyince ekranın sağ, sol ya da üst kenarında istediğin yere yapışır.
-- Tempo çizgisi (eski görünümde): limit süresine eşit yayılsa doluluğun şu an olacağı yer.
 - %70, %90 ve sıfırlanma bildirimleri; saatin yanındaki simgede yüzde.
-- Ayarlar: yenileme aralığı, saat ya da geri sayım, boyut, zemin, hesap gizleme, bildirimler, hep üstte. Aynı ekrandaki tam ekran oyun ve videoda gizlenir.
+- Dakikada bir yenilenir. Ayarlar: boyut, hesap gizleme, bildirimler, hep üstte (saatin yanındaki simgelerin menüsünde de var). Aynı ekrandaki tam ekran oyun ve videoda gizlenir.
 
 Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut satırı aracı (Claude Code, Antigravity CLI ya da Codex CLI) yoksa kendi sitesinden kurulur, sonra tarayıcıda giriş açılır. ChatGPT bölümü Codex limitini gösterir, sohbetteki mesaj limitini değil.
 

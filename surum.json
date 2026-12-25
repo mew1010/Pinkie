@@ -1,7 +1,10 @@
 {
-  "surum": "0.8.3",
+  "surum": "0.9.0",
   "yenilikler": [
     "Limitler ve Müzik: öteki ekranda tam ekran oyun ya da video açıkken kaybolmuyor",
+    "Limitler: hep saydam zeminli kenar çubuğu; stil, zemin, yenileme ve sıfırlanma ayarları kalktı (dakikada bir yenilenir, kalan süre yazar)",
+    "Limitler: hep üstte, saatin yanındaki simgelerin menüsünde",
+    "Limitler: son 7 günde yüzde işareti var, haftalık yüzde biraz büyüdü",
     "Pinkie: defter kapanırken çıkılır ya da güncellenirse kapattığın defter geri gelmiyor",
     "Limitler: klasik görünüm yenilenirken büyük kart bir an görünmüyor",
     "Limitler: ayarlar ve son 7 gün, yenilenince kaydırdığın yerde kalıyor",
