@@ -185,13 +185,6 @@ jobs:
           Bekle 'okunamadı yazsın' { Bul 'Hava okunamadı' }; Start-Sleep 1; Resim 'hava-yok'
           $k3 = (Pencere 'Hava').Current.BoundingRectangle; if ([Math]::Abs($k3.Width - $k.Width * 1.25) -gt 2) { throw "boyut uygulanmadı: $k3" }
           $w | Stop-Process -Force; Start-Sleep 1
-          # GECICI
-          $env:WIDGY_HAVA_DENEME = "$PWD\kuru.json"; (Get-Content hava.json -Raw) -replace '\b61\b', '2' | Set-Content kuru.json; Set-Content "$veri\hava.txt" '300', '300', '1', '1', '0', 'Mersin', '36.8', '34.63'
-          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru; Start-Sleep 5; Resim 'hava-kuru'; $w | Stop-Process -Force
-          foreach ($ad in 'hava-kose', 'hava-kuru') {
-            $m = New-Object IO.MemoryStream; $r = [Drawing.Bitmap]::FromFile("$PWD\$ad.png"); $r.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
-            $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "RESIM:${ad}:$($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }
-          }
 
       - name: Defterler son halini hatırlar
         run: |
