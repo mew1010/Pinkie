@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.8.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.8.1.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.8.1")]
+[assembly: System.Reflection.AssemblyVersion("0.8.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.2.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.8.2")]
 
 [DataContract]
 public class Sayfa
@@ -1215,11 +1215,11 @@ public partial class NotPenceresi : Window, IMiknatisli
 
     public void SayfayiBul(string aranan)
     {
+        SahneKapat(); // yarım kalan vazgeçme sayfa numarasını değiştirir
         YaprakKaldir();
         int i = Sayfa.Gecer(not.Metin, aranan) ? -1 : not.Tumu().FindIndex(s => Sayfa.Gecer(s.Metin, aranan));
         if (i >= 0)
         {
-            SahneKapat();
             not.Git(i);
             SayfaYenile();
         }
@@ -2359,7 +2359,7 @@ public partial class Uygulama : Application{
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         Resources = Gorunum.Bicimler();
         kayit.Tick += (s, e) => Kaydet();
-        SessionEnding += (s, e) => { if (Kaydet()) Kapaniyor = true; else e.Cancel = true; };
+        SessionEnding += (s, e) => { HareketleriBitir(); if (Kaydet()) Kapaniyor = true; else e.Cancel = true; };
 
         using (var s = typeof(Uygulama).Assembly.GetManifestResourceStream("widgy.ico"))
             tepsi.Icon = new System.Drawing.Icon(s, WF.SystemInformation.SmallIconSize);
@@ -2440,8 +2440,8 @@ public partial class Uygulama : Application{
 
         Action kapaklar = () =>
         {
-            // Bu arada Pinkie seçimden çıkarıldı: yırtık sayfalar olduğu gibi kalır.
-            if ("kapandi".Equals(asil.Tag)) return;
+            // Bu arada çıkıldı ya da Pinkie seçimden çıkarıldı: yırtık sayfalar olduğu gibi kalır.
+            if (Kapaniyor || "kapandi".Equals(asil.Tag)) return;
             foreach (var d in takilan.Where(x => x.Defter != null).GroupBy(x => x.Defter))
             {
                 int numara = d.Key.not.Numara;
@@ -2750,8 +2750,12 @@ public partial class Uygulama : Application{
         }
     }
 
+    // Defterin kapandığı hareket bitince yazılır, kapanmakta olan pencere de gizlenemez: süren hareket önce biter.
+    void HareketleriBitir() { foreach (var p in Windows.OfType<NotPenceresi>().ToList()) p.HareketiBitir(); }
+
     void Cik()
     {
+        HareketleriBitir();
         if (!Kaydet() && MessageBox.Show("Son değişiklikler kaydedilemedi. Yine de çıkılsın mı?", "Widgy",
             MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         Kapaniyor = true;

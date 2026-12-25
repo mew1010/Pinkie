@@ -403,7 +403,8 @@ public partial class NotPenceresi
             if (!kenarSeridi.IsMouseCaptured || (e.GetPosition(this) - bas).Length < 8) return;
             kenarSeridi.ReleaseMouseCapture();
             KenardanAl();
-            if (Mouse.LeftButton == MouseButtonState.Pressed) Surukle();
+            // Defter görünür olunca: görünmezken mıknatısa katılmaz.
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => Surukle()));
         };
     }
 
