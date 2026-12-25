@@ -154,6 +154,15 @@ jobs:
           $w = DefterAc; foreach ($i in 1..90) { if ($w.HasExited -or (Pencereler 'Pinkie')) { break }; Start-Sleep 1 }
           Start-Sleep 2; if ($w.HasExited -or -not (Pencereler 'Pinkie')) { throw 'kapalı defterin hatırlatıcısı açılmadı' }
           $w | Stop-Process -Force; Start-Sleep 1
+          # Kapağı kapanırken çıkılırsa (Çıkış, güncelleme) program hatasız kapanır, defterin kapandığı da yazılır
+          foreach ($ms in 150, 400, 700) {
+            [IO.File]::WriteAllText("$veri\notlar.json", '[{"Metin":"bir","X":300,"Y":60,"En":444,"Boy":500}]')
+            $w = DefterAc; Bekle 'defter' { Pencereler 'Pinkie' }; Start-Sleep 4
+            (Pencereler 'Pinkie')[0].GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep -Milliseconds $ms
+            [void][Threading.EventWaitHandle]::OpenExisting('Local\YapiskanNotlarKapat').Set()
+            if (-not $w.WaitForExit(10000)) { $w | Stop-Process -Force; throw "kapak kapanırken ($ms ms) çıkış takıldı" }
+            if ((Kayitli) -ne 'True') { throw "kapak kapanırken ($ms ms) çıkınca defterin kapandığı yazılmadı" }
+          }
 
       - name: Mıknatıs
         run: |
