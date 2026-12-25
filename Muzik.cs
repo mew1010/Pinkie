@@ -245,6 +245,7 @@ public class MuzikWidget : Window, IMiknatisli
             }
         }
         catch (Exception) { uzun = 0; } // Oynatıcı kapanıyor.
+        if (uzun > 360000) uzun = 0; // Kimi canlı yayın bitişi sonsuz bildirir; TimeSpan'e sığmaz.
         sureYaziliyor = true;
         sure.Maximum = Math.Max(1, uzun);
         sure.Value = Math.Max(0, Math.Min(yer, uzun));
@@ -253,6 +254,7 @@ public class MuzikWidget : Window, IMiknatisli
         sure.Opacity = uzun > 0 ? 1 : 0.35;
         // Süre bildirmeyen oynatıcı ve canlı yayın.
         gecen.Visibility = toplam.Visibility = uzun > 0 ? Visibility.Visible : Visibility.Hidden;
+        gecen.Text = SureYazisi(sure.Value); // değer değişmediyse ValueChanged gelmez
         toplam.Text = SureYazisi(uzun);
     }
 

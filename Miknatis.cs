@@ -61,6 +61,7 @@ public static class Miknatis
     // DragMove'un yerine geçer; fare bırakılınca döner.
     public static void Surukle(Window p)
     {
+        if (Mouse.LeftButton != MouseButtonState.Pressed) return; // hızlı tıklama, dokunma: DragMove hata verirdi
         var hepsi = Application.Current.Windows.OfType<Window>().Where(x => x is IMiknatisli && x.IsVisible && !Yeri(x).IsEmpty).ToList();
         var grup = new List<Window> { p };
         if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))

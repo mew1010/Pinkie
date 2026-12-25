@@ -131,8 +131,7 @@ public partial class Uygulama
         UnregisterHotKey(kisayol.Handle, 1);
         sagTik.Ac(false);
         var acik = Windows.OfType<NotPenceresi>().ToList();
-        // Süren kapak hareketi önce biter: kapanmakta olan pencere gizlenemez, hata verir.
-        foreach (var p in acik) p.HareketiBitir();
+        HareketleriBitir();
         toplanan.Clear();
         foreach (var p in acik)
         {

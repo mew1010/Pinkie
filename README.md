@@ -8,7 +8,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 
-Sürüm: 0.8.1
+Sürüm: 0.8.2
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 

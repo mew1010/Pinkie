@@ -930,6 +930,20 @@ public partial class LimitWidget : Window, IMiknatisli
         return d;
     }
 
+    ScrollViewer kaydirici;
+    int kaydirilan;
+
+    // İçerik her okumada yeniden kurulur; aynı sayfa açıksa kaydırıldığı yerde kalır.
+    ScrollViewer Kaydirici(UIElement icerik, int sayfa, bool acikti)
+    {
+        double yer = acikti && kaydirici != null && kaydirilan == sayfa ? kaydirici.VerticalOffset : 0;
+        var k = new ScrollViewer { Content = icerik, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        if (yer > 0) k.Loaded += (s, e) => k.ScrollToVerticalOffset(yer);
+        kaydirici = k;
+        kaydirilan = sayfa;
+        return k;
+    }
+
     void PaneliKur()
     {
         var ust = new DockPanel { Margin = new Thickness(-8, 0, 0, 10) };
@@ -952,7 +966,7 @@ public partial class LimitWidget : Window, IMiknatisli
         var tum = new DockPanel();
         DockPanel.SetDock(ust, Dock.Top);
         tum.Children.Add(ust);
-        tum.Children.Add(new ScrollViewer { Content = govdesi, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+        tum.Children.Add(Kaydirici(govdesi, sekme, durum == Durum.Panel));
         panel.Child = null;
         tum.Measure(new Size(panel.Width, double.PositiveInfinity));
         double enCok = Math.Min(PanelEnCok, Yatay ? derinlik - 14 : gorunenAlt - gorunenUst - DisliYeri - 28);

@@ -1,6 +1,10 @@
 {
-  "surum": "0.8.1",
+  "surum": "0.8.2",
   "yenilikler": [
+    "Pinkie: defter kapanırken çıkılır ya da güncellenirse kapattığın defter geri gelmiyor",
+    "Limitler: klasik görünüm yenilenirken büyük kart bir an görünmüyor",
+    "Limitler: ayarlar ve son 7 gün, yenilenince kaydırdığın yerde kalıyor",
+    "Mıknatıs: kenardaki şeritten çekilen defter de yapışıyor",
     "Müzik: ilerleme çubuğu, tıkladığın yere sarar",
     "Müzik: kart daraldı; ses çubuğu fare hoparlörün üstüne gelince açılıyor",
     "Müzik: ses, karışık çalma, tekrar; dişlisinde boyut, zemin ve hep üstte",

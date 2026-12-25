@@ -26,6 +26,7 @@ public partial class LimitWidget
     readonly Canvas kIc = new Canvas { ClipToBounds = true };
     FrameworkElement kTam, kMini;
     Size kHedef;
+    bool? kBuyuktu; // geçişte soldurma yalnız büyüyüp küçülürken yapılır, boy değişince değil
     bool kAcik, kOnde; // kOnde: tepsiden açıldı, toplanana kadar pencerelerin önünde
     Sayfa kSayfa;
     Point klasikBas;
@@ -138,6 +139,8 @@ public partial class LimitWidget
         var hedef = buyuk ? tam : mini;
         bool ilk = kHedef.Width == 0, ayni = kHedef == hedef;
         kHedef = hedef;
+        bool donustu = kBuyuktu != buyuk;
+        kBuyuktu = buyuk;
         kTam.IsHitTestVisible = buyuk;
         kMini.IsHitTestVisible = !buyuk; // Görünmezken de üstte durur, düğmeleri örtmesin.
         if (ilk || !SystemParameters.ClientAreaAnimation)
@@ -147,9 +150,11 @@ public partial class LimitWidget
             kKart.Height = hedef.Height;
             ayni = true;
         }
-        if (ayni) { kTam.Opacity = buyuk ? 1 : 0; kMini.Opacity = buyuk ? 0 : 1; return; }
+        if (ayni || !donustu) { kTam.Opacity = buyuk ? 1 : 0; kMini.Opacity = buyuk ? 0 : 1; }
+        if (ayni) return;
         kKart.BeginAnimation(WidthProperty, Gecis(kKart.ActualWidth, hedef.Width, 280));
         kKart.BeginAnimation(HeightProperty, Gecis(kKart.ActualHeight, hedef.Height, 280));
+        if (!donustu) return;
         kTam.BeginAnimation(OpacityProperty, Gecis(buyuk ? 0 : 1, buyuk ? 1 : 0, buyuk ? 280 : 140));
         kMini.BeginAnimation(OpacityProperty, Gecis(buyuk ? 1 : 0, buyuk ? 0 : 1, buyuk ? 100 : 280));
     }
@@ -210,7 +215,9 @@ public partial class LimitWidget
         kart.Children.Add(ust);
         var ic = new StackPanel();
         if (kSayfa == Sayfa.Gunler) GunleriDoldur(ic); else if (kSayfa == Sayfa.Ayarlar) AyarlariDoldur(ic); else LimitleriDoldur(ic);
-        kart.Children.Add(new ScrollViewer { Content = ic, Focusable = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height / ayar.Olcek.Value - 90) });
+        var kaydir = Kaydirici(ic, 10 + (int)kSayfa, true);
+        kaydir.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height / ayar.Olcek.Value - 90);
+        kart.Children.Add(kaydir);
         return kart;
     }
 
