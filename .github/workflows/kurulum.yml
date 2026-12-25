@@ -1,7 +1,7 @@
 ﻿name: Kurulum
 
 # Kurucu temiz bir Windows'ta denenir: kur, widget seç, yeniden kur (güncelle), eski Pinkie ve LimitWidget'tan geç, kaldır; notlar yerinde kalmalı.
-# main'de Widgy-Setup.exe "installer" sürümüne yüklenir (README'deki releases/latest/download bağlantısı).
+# Widgy-Setup.exe uygulamayı main'den çeker, bu yüzden her sürümde yenilenmez. Kendisi (kurulum/Setup.cs, simge) değişince main'de elle çalıştırılır (workflow_dispatch) ve "installer" sürümüne yüklenir.
 on:
   push:
     paths: [ 'kurulum/**', '*.cs', 'derle.ps1', 'test/**', 'LimitWidget/**', 'widgy.ico', 'surum.json', '.github/workflows/kurulum.yml' ]
@@ -440,8 +440,8 @@ jobs:
             Widgy-Setup.exe
             *.png
 
-      - name: İndirme sayfasına yükle (main)
-        if: github.ref == 'refs/heads/main'
+      - name: İndirme sayfasına yükle (elle)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
