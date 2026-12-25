@@ -1179,7 +1179,7 @@ public partial class LimitWidget : Window, IMiknatisli
     void Saat()
     {
         // Oyun ve videonun üstünde durmasın.
-        bool gizle = ayar.Ustte == true && SagTik.OndekiTamEkran();
+        bool gizle = ayar.Ustte == true && SagTik.OndekiTamEkran(this);
         if (gizle == IsVisible && tutulan == null) { if (gizle) Hide(); else { Show(); Seviye(); } }
         // Ekran takıldı, çıkarıldı ya da görev çubuğu yer değiştirdi.
         if (tutulan == null && !Klasik && EkranAlani() != ekranAlani) Yerlestir();

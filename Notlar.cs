@@ -28,9 +28,9 @@ using WF = System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Widgy")]
 [assembly: System.Reflection.AssemblyProduct("Widgy")]
-[assembly: System.Reflection.AssemblyVersion("0.8.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.8.2.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.8.2")]
+[assembly: System.Reflection.AssemblyVersion("0.8.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.3.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.8.3")]
 
 [DataContract]
 public class Sayfa
@@ -2274,13 +2274,14 @@ public class SagTik
         return k.Sol == e.Left && k.Ust == e.Top && k.Sag == e.Right && k.Alt == e.Bottom;
     }
 
-    // Öndeki pencere bütün ekranı kaplıyor mu; masaüstü ve kendi pencerelerimiz sayılmaz.
-    public static bool OndekiTamEkran()
+    // Öndeki pencere bizimkinin bulunduğu ekranı kaplıyor mu; öteki ekrandaki oyun, masaüstü ve kendi pencerelerimiz sayılmaz.
+    public static bool OndekiTamEkran(Window bizim)
     {
         var p = GetForegroundWindow();
         uint surec;
         GetWindowThreadProcessId(p, out surec);
-        if (p == IntPtr.Zero || surec == Process.GetCurrentProcess().Id || !TamEkran(p)) return false;
+        if (p == IntPtr.Zero || surec == Process.GetCurrentProcess().Id || !TamEkran(p)
+            || !WF.Screen.FromHandle(p).Equals(WF.Screen.FromHandle(new WindowInteropHelper(bizim).Handle))) return false;
         var ad = new System.Text.StringBuilder(256);
         GetClassName(p, ad, ad.Capacity);
         return ad.ToString() != "Progman" && ad.ToString() != "WorkerW";

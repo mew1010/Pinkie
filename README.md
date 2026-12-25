@@ -8,7 +8,7 @@ Windows için masaüstü widget'ları. Program açılınca seçim penceresi geli
 | **Limitler** | Claude, Gemini ve ChatGPT (Codex) plan limitlerin |
 | **Müzik** | Çalan parçanın kapağı, adı ve düğmeleri |
 
-Sürüm: 0.8.2
+Sürüm: 0.8.3
 
 Seçim penceresi sonradan Başlat menüsündeki Widgy'den ya da saatin yanındaki simgeye tıklayınca açılır.
 
@@ -57,7 +57,7 @@ Eskiden ayrı kurduğun Pinkie ya da LimitWidget varsa kurucu ikisini de siler, 
 - Sürükleyince ekranın sağ, sol ya da üst kenarında istediğin yere yapışır.
 - Tempo çizgisi (eski görünümde): limit süresine eşit yayılsa doluluğun şu an olacağı yer.
 - %70, %90 ve sıfırlanma bildirimleri; saatin yanındaki simgede yüzde.
-- Ayarlar: yenileme aralığı, saat ya da geri sayım, boyut, zemin, hesap gizleme, bildirimler, hep üstte. Tam ekran oyun ve videoda gizlenir.
+- Ayarlar: yenileme aralığı, saat ya da geri sayım, boyut, zemin, hesap gizleme, bildirimler, hep üstte. Aynı ekrandaki tam ekran oyun ve videoda gizlenir.
 
 Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut satırı aracı (Claude Code, Antigravity CLI ya da Codex CLI) yoksa kendi sitesinden kurulur, sonra tarayıcıda giriş açılır. ChatGPT bölümü Codex limitini gösterir, sohbetteki mesaj limitini değil.
 

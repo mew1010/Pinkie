@@ -216,7 +216,7 @@ public class MuzikWidget : Window, IMiknatisli
     void Saat()
     {
         // Hep üstteyken oyun ve videonun üstünde durmasın.
-        bool gizle = ustte && SagTik.OndekiTamEkran();
+        bool gizle = ustte && SagTik.OndekiTamEkran(this);
         if (gizle == IsVisible) { if (gizle) Hide(); else Show(); }
         if (!IsVisible) return;
         if (!ses.IsMouseCaptureWithin) SesOku();

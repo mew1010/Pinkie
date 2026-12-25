@@ -1,6 +1,7 @@
 {
-  "surum": "0.8.2",
+  "surum": "0.8.3",
   "yenilikler": [
+    "Limitler ve Müzik: öteki ekranda tam ekran oyun ya da video açıkken kaybolmuyor",
     "Pinkie: defter kapanırken çıkılır ya da güncellenirse kapattığın defter geri gelmiyor",
     "Limitler: klasik görünüm yenilenirken büyük kart bir an görünmüyor",
     "Limitler: ayarlar ve son 7 gün, yenilenince kaydırdığın yerde kalıyor",
