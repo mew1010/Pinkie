@@ -173,6 +173,11 @@ jobs:
           [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1; Fare 5 5; Start-Sleep 2; Resim 'hava-tasindi'
           $y = Get-Content "$veri\hava.txt"; $k2 = (Pencere 'Hava').Current.BoundingRectangle; Write-Host "taşındı: $k2, $($y -join ' ')"
           if ([Math]::Abs($k2.Left - [double]$y[0]) -gt 1 -or [Math]::Abs($k2.Top - [double]$y[1]) -gt 1) { throw 'bırakıldığı yerde durmuyor' }
+          # Köşenin 8 piksel yakınına bırakılınca köşeye yapışır
+          Fare ($k2.Left + 150) ($k2.Top + 5); [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300
+          foreach ($i in 1..5) { [void][Win.Api]::SetCursorPos($k2.Left + 150 - ($k2.Left - 8) * $i / 5, $k2.Top + 5 - ($k2.Top - 8) * $i / 5); Start-Sleep -Milliseconds 100 }
+          [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1; Fare 600 500; Start-Sleep 2; Resim 'hava-kose'
+          $y = Get-Content "$veri\hava.txt"; Write-Host "köşe: $($y -join ' ')"; if ("$($y[0]) $($y[1])" -ne '0 0') { throw 'köşeye yapışmadı' }
           $w | Stop-Process -Force; Start-Sleep 1
           # İnternet yoksa söyler; boyut ayarı uygulanır
           $env:WIDGY_HAVA_DENEME = "$PWD\yok.json"; Set-Content "$veri\hava.txt" '100', '100', '2', '1', '0', 'Kahramanmaraş', '37.58', '36.93'
@@ -180,19 +185,13 @@ jobs:
           Bekle 'okunamadı yazsın' { Bul 'Hava okunamadı' }; Start-Sleep 1; Resim 'hava-yok'
           $k3 = (Pencere 'Hava').Current.BoundingRectangle; if ([Math]::Abs($k3.Width - $k.Width * 1.25) -gt 2) { throw "boyut uygulanmadı: $k3" }
           $w | Stop-Process -Force; Start-Sleep 1
-          # GECICI: gerçek servis
-          $env:WIDGY_HAVA_DENEME = $null
-          Set-Content canli.ps1 @'
-          $asm = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes("$PWD\Widgy.exe")); $h = $asm.GetType('Hava')
-          $m = $asm.GetType('Sehir')::Ara('mers')[0]; $v = $h::Cek($m)
-          "CANLI: $($v.Saat) $($v.Simdi.Derece) kod $($v.Simdi.Kod) gunduz $($v.Simdi.Gunduz) saatler $($v.Saatler.Zaman.Count) gunler $($v.Gunler.Zaman -join ' ') dusuk $($v.Gunler.EnDusuk -join ' ') saatno $($v.SaatNo($v.Saat)) gunno $($v.GunNo($v.Saat)) haber $($h::Haber($v, $v.Saat, $v.Simdi.Kod, $false))"
-          foreach ($q in 'erdem', 'berlin', 'paris') { "CANLI: $q = " + (($h::SehirAra($q) | ForEach-Object { "$($_.Ad) ($($_.Ayrinti))" }) -join ' | ') }
-          '@
-          powershell -NoProfile -ExecutionPolicy Bypass -File canli.ps1
-          $env:WIDGY_HAVA_DENEME = "$PWD\hava.json"; Remove-Item "$veri\hava.txt", "$veri\secim.txt"
-          $w = Start-Process .\Widgy.exe -ArgumentList "`"$veri`"" -PassThru; Start-Sleep 5; Resim 'secim4'; $w | Stop-Process -Force
-          $m = New-Object IO.MemoryStream; $r = [Drawing.Bitmap]::FromFile("$PWD\secim4.png"); $r.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
-          $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "RESIM:secim4:$($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }
+          # GECICI
+          $env:WIDGY_HAVA_DENEME = "$PWD\kuru.json"; (Get-Content hava.json -Raw) -replace '\b61\b', '2' | Set-Content kuru.json; Set-Content "$veri\hava.txt" '300', '300', '1', '1', '0', 'Mersin', '36.8', '34.63'
+          $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru; Start-Sleep 5; Resim 'hava-kuru'; $w | Stop-Process -Force
+          foreach ($ad in 'hava-kose', 'hava-kuru') {
+            $m = New-Object IO.MemoryStream; $r = [Drawing.Bitmap]::FromFile("$PWD\$ad.png"); $r.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            $b = [Convert]::ToBase64String($m.ToArray()); for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host "RESIM:${ad}:$($b.Substring($i, [Math]::Min(4000, $b.Length - $i)))" }
+          }
 
       - name: Defterler son halini hatırlar
         run: |

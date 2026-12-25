@@ -91,7 +91,7 @@ public class Sehir
     [DataContract] public class Sonuclar { [DataMember(Name = "results")] public List<Sehir> Hepsi; }
 
     // Aynı adda birden çok yer olabilir.
-    public string Ayrinti { get { return string.Join(", ", new[] { Il, Ulke }.Where(x => !string.IsNullOrEmpty(x) && x != Ad)); } }
+    public string Ayrinti { get { return string.Join(", ", new[] { Il, Ulke == "Türkiye Cumhuriyeti" ? "Türkiye" : Ulke }.Where(x => !string.IsNullOrEmpty(x) && x != Ad)); } }
 
     public static List<Sehir> Coz(byte[] json)
     {
@@ -296,7 +296,7 @@ public class HavaWidget : Window, IMiknatisli
 
     HavaVerisi veri;
     DateTime okundu, sonraki; // UTC
-    bool okunuyor, kapandi, acik, sagda, altta, suruklenen;
+    bool okunuyor, kapandi, acik, sagda, altta;
     int sira, konumSira, dakika = -1; // sira: şehir değişince eski okuma yazılmaz
     ContextMenu menu;
     SehirPenceresi secim;
@@ -327,15 +327,14 @@ public class HavaWidget : Window, IMiknatisli
         MouseLeave += (s, e) => { ayrilma.Stop(); ayrilma.Start(); };
         ayrilma.Tick += (s, e) =>
         {
-            if (IsMouseOver || suruklenen || menu != null || secim != null) return; // kapanınca bir sonraki vuruşta toplanır
+            if (IsMouseOver || Miknatis.Suruluyor || menu != null || secim != null) return; // kapanınca bir sonraki vuruşta toplanır
             ayrilma.Stop();
             Ac(false);
         };
         MouseLeftButtonDown += (s, e) =>
         {
             if (e.ButtonState != MouseButtonState.Pressed) return;
-            suruklenen = true;
-            try { Miknatis.Surukle(this); } finally { suruklenen = false; }
+            if (Miknatis.Surukle(this, acik ? new Rect(Left, Top, Width, Height) : Cerceve) && acik) { Yonel(); Tasindi(); }
             if (!IsMouseOver) ayrilma.Start();
         };
         MouseRightButtonUp += (s, e) => MenuAc(null);
@@ -388,14 +387,33 @@ public class HavaWidget : Window, IMiknatisli
         altta = y + Height > e.Bottom * dip;
         Left = sagda ? x + en - Width : x;
         Top = altta ? y + b - Height : y;
-        kart.HorizontalAlignment = sagda ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        kart.VerticalAlignment = altta ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+        Hizala();
+    }
+
+    // Büyükken bırakıldı: küçük kart, bitiştiği widget'a, yoksa ekranın kenarına en yakın köşede kalır.
+    void Yonel()
+    {
+        double dip = PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice.M11;
+        var a = new Rect(Left, Top, Width, Height);
+        var e = WF.Screen.FromRectangle(new D.Rectangle((int)(a.X / dip), (int)(a.Y / dip), (int)(a.Width / dip), (int)(a.Height / dip))).WorkingArea;
+        var k = Miknatis.Komsu(this, a);
+        var b = k.IsEmpty ? new Rect(e.X * dip, e.Y * dip, e.Width * dip, e.Height * dip) : k;
+        sagda = Math.Abs(b.Right - a.Right) < Math.Abs(b.Left - a.Left);
+        altta = Math.Abs(b.Bottom - a.Bottom) < Math.Abs(b.Top - a.Top);
+        if (!k.IsEmpty)
+        {
+            const double pay = 2;
+            if (k.Left >= a.Right - pay) sagda = true; else if (k.Right <= a.Left + pay) sagda = false;
+            else altta = k.Top >= a.Bottom - pay;
+        }
         Hizala();
     }
 
     // İçerik, kartın büyürken yerinden oynamayan köşesine bağlıdır.
     void Hizala()
     {
+        kart.HorizontalAlignment = sagda ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        kart.VerticalAlignment = altta ? VerticalAlignment.Bottom : VerticalAlignment.Top;
         foreach (var p in new[] { buyuk, kucuk })
         {
             Canvas.SetLeft(p, sagda ? double.NaN : 0);
@@ -441,7 +459,7 @@ public class HavaWidget : Window, IMiknatisli
         kart.BeginAnimation(WidthProperty, LimitWidget.Gecis(en, hedef.Width, 220));
         var son = LimitWidget.Gecis(b, hedef.Height, 220);
         // Büyükken sürüklendiyse açılacağı yön ancak toplanınca değişir, kart farenin altından kaçmaz.
-        son.Completed += (s, e) => { if (!acik && !suruklenen && !kapandi) Yerlestir(); };
+        son.Completed += (s, e) => { if (!acik && !Miknatis.Suruluyor && !kapandi) Yerlestir(); };
         kart.BeginAnimation(HeightProperty, son);
     }
 
@@ -537,10 +555,10 @@ public class HavaWidget : Window, IMiknatisli
     {
         // Hep üstteyken oyun ve videonun üstünde durmasın.
         bool gizle = ustte && SagTik.OndekiTamEkran(this);
-        if (gizle == IsVisible) { if (gizle) Hide(); else { Show(); Seviye(); } }
+        if (gizle == IsVisible) { if (gizle) { Hide(); Ac(false); } else { Show(); Seviye(); } }
         if (!okunuyor && DateTime.UtcNow >= sonraki) Oku();
         // Saatler ilerlesin.
-        else if (dakika != DateTime.Now.Minute && !suruklenen && menu == null) Doldur();
+        else if (dakika != DateTime.Now.Minute) Doldur();
     }
 
     async void Oku()
@@ -577,6 +595,7 @@ public class HavaWidget : Window, IMiknatisli
     void Doldur()
     {
         if (PresentationSource.FromVisual(this) == null) return;
+        if (Miknatis.Suruluyor || menu != null) { dakika = -1; return; } // bitince Saat doldurur
         dakika = DateTime.Now.Minute;
         var simdi = veri == null ? DateTime.Now : veri.Saat;
         double? derece = null, kod = null, enDusuk = null;
@@ -608,6 +627,7 @@ public class HavaWidget : Window, IMiknatisli
         AutomationProperties.SetHelpText(this, sehir.Ad + " " + Derece(derece) + (haber == null ? "" : ", " + haber));
     }
 
+    // Boyu yalnız şehre göre değişir: içeriği değişince yanındaki widget'a binmesin, ondan kopmasın.
     FrameworkElement KucukKur(double? derece, double? kod, bool gece, double? enDusuk, string haber)
     {
         var ust = new DockPanel { Height = 26 };
@@ -620,9 +640,9 @@ public class HavaWidget : Window, IMiknatisli
         ad.VerticalAlignment = VerticalAlignment.Center;
         ad.MaxWidth = 130;
         ust.Children.Add(ad);
-        var p = new StackPanel { Margin = new Thickness(11, 8, 14, 8) };
+        var p = new StackPanel { MinWidth = Math.Max(146, LimitWidget.Olc(ad).Width + 108), Margin = new Thickness(11, 8, 14, 8) };
         p.Children.Add(ust);
-        if (haber != null) p.Children.Add(Koy(LimitWidget.Yazi(haber, 12.5, veri == null ? soluk : mavi), 3, 3, 0, 0));
+        p.Children.Add(Koy(LimitWidget.Yazi(haber ?? (kod == null ? " " : Hava.Adi(kod.Value)), 12.5, veri == null || haber == null ? soluk : mavi), 3, 3, 0, 0));
         return p;
     }
 

@@ -66,6 +66,8 @@ Hesap eklemek için widget'ta **＋** yazan halkaya tıkla. Gereken resmi komut 
 
 Sürüklediğin Müzik ya da Hava kartı veya defter ötekinin kenarına yaklaşınca yapışır; bitişik duranlar birlikte taşınır. Ayırmak için `Ctrl` basılıyken sürükle. Hepsi Limitler'in çubuğuna yapışabilir, ama çubuk ekranın kenarında kalır, onlarla taşınmaz.
 
+Hava kartı ekranın kenarlarına ve köşelerine de yapışır.
+
 ## Müzik
 
 - Çalan parçanın kapağını, adını ve sanatçısını gösterir; önceki, çal/duraklat, sonraki, karışık çalma ve tekrar düğmeleri vardır.
@@ -77,7 +79,7 @@ Sürüklediğin Müzik ya da Hava kartı veya defter ötekinin kenarına yaklaş
 
 ## Hava
 
-- Küçük kartta şimdiki sıcaklık, yanında gri olarak bugünün en düşüğü, şehir ve yağışın ne zaman başlayacağı ya da dineceği yazar. Yağış beklenmiyorsa alt satır çıkmaz.
+- Küçük kartta şimdiki sıcaklık, yanında gri olarak bugünün en düşüğü, şehir ve yağışın ne zaman başlayacağı ya da dineceği yazar. Yağış beklenmiyorsa havanın durumu yazar.
 - Fare üstüne gelince büyür: önümüzdeki dört saat ve yarından başlayan beş gün.
 - Şehri Windows'un konumundan bulur (en yakın il); konum kapalıysa Mersin gelir. Şehrin adına tıklayıp başkasını seçebilirsin: iller hemen süzülür, üç harften sonra ilçeler ve yurt dışı da çıkar.
 - Dişliden ya da sağ tıkla: şehir, boyut, hep üstte. Zemini saydam siyahtır.

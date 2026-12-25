@@ -58,21 +58,38 @@ public static class Miknatis
 
     static Rect Yeri(Window p) { return ((IMiknatisli)p).Cerceve; }
 
-    // DragMove'un yerine geçer; fare bırakılınca döner.
-    public static void Surukle(Window p)
+    // Sürme bitene dek kimse kendini başka yere koymasın.
+    public static bool Suruluyor;
+
+    // Verilen yere bitişik duran öteki widget; yoksa Empty.
+    public static Rect Komsu(Window p, Rect yer)
     {
-        if (Mouse.LeftButton != MouseButtonState.Pressed) return; // hızlı tıklama, dokunma: DragMove hata verirdi
+        return Application.Current.Windows.OfType<Window>().Where(x => x != p && x is IMiknatisli && x.IsVisible).Select(Yeri).Where(x => !x.IsEmpty && Degiyor(yer, x)).DefaultIfEmpty(Rect.Empty).First();
+    }
+
+    // DragMove'un yerine geçer; fare bırakılınca döner. gorunen verilirse ekranın kenarlarına da yapışır; yanında kimse yoksa
+    // Cerceve yerine o yapıştırılır ve true döner.
+    public static bool Surukle(Window p, Rect? gorunen = null)
+    {
+        if (Mouse.LeftButton != MouseButtonState.Pressed) return false; // hızlı tıklama, dokunma: DragMove hata verirdi
         var hepsi = Application.Current.Windows.OfType<Window>().Where(x => x is IMiknatisli && x.IsVisible && !Yeri(x).IsEmpty).ToList();
         var grup = new List<Window> { p };
         if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
             for (int i = 0; i < grup.Count; i++)
                 grup.AddRange(hepsi.Where(x => ((IMiknatisli)x).Tasinir && !grup.Contains(x) && Degiyor(Yeri(grup[i]), Yeri(x))).ToList());
         var hedefler = hepsi.Except(grup).Select(Yeri).ToList();
-        var yerler = grup.Select(Yeri).Where(x => !x.IsEmpty).ToList();
+        bool tek = gorunen != null && grup.Count == 1;
+        var yerler = tek ? new List<Rect> { gorunen.Value } : grup.Select(Yeri).Where(x => !x.IsEmpty).ToList();
         var baslar = grup.Select(x => new Point(x.Left, x.Top)).ToList();
 
         var kaynak = (HwndSource)PresentationSource.FromVisual(p);
         double dip = kaynak.CompositionTarget.TransformFromDevice.M11;
+        if (gorunen != null)
+            foreach (var e in WF.Screen.AllScreens.Select(x => x.WorkingArea))
+            {
+                double sol = e.Left * dip, ust = e.Top * dip, en = e.Width * dip, boy = e.Height * dip;
+                hedefler.AddRange(new[] { new Rect(sol, ust, 0, boy), new Rect(sol + en, ust, 0, boy), new Rect(sol, ust, en, 0), new Rect(sol, ust + boy, en, 0) });
+            }
         D.Point imlec = WF.Cursor.Position;
         HwndSourceHook kanca = (IntPtr pencere, int ileti, IntPtr w, IntPtr l, ref bool islendi) =>
         {
@@ -92,14 +109,16 @@ public static class Miknatis
             return new IntPtr(1);
         };
         kaynak.AddHook(kanca);
+        Suruluyor = true;
         try { p.DragMove(); }
-        finally { kaynak.RemoveHook(kanca); }
+        finally { Suruluyor = false; kaynak.RemoveHook(kanca); }
         if (p.Left == baslar[0].X && p.Top == baslar[0].Y)
         {
             // Esc: Windows yalnız sürükleneni geri koyar.
             for (int i = 1; i < grup.Count; i++) { grup[i].Left = baslar[i].X; grup[i].Top = baslar[i].Y; }
-            return;
+            return false;
         }
         foreach (var x in grup) ((IMiknatisli)x).Tasindi();
+        return tek;
     }
 }
