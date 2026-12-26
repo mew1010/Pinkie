@@ -73,6 +73,7 @@ Hava kartı ekranın kenarlarına ve köşelerine de yapışır.
 - Çalan parçanın kapağını, adını ve sanatçısını gösterir; önceki, çal/duraklat, sonraki, karışık çalma ve tekrar düğmeleri vardır.
 - İlerleme çubuğu tıkladığın ya da sürüklediğin yere sarar; oynatıcı süre bildirmiyorsa soluk kalır.
 - Ses çubuğu fare hoparlörün üstüne gelince açılır, hoparlöre tıklayınca ses kapanır. Çubuk oynatıcının kendi sesini ayarlar; oynatıcı Windows'un ses karıştırıcısında bulunamazsa bilgisayarın sesini. Fare tekerleği de sesi değiştirir.
+- Sanatçı adına tıklayınca oynatıcı açılır: Spotify'da sanatçı aranır, öteki oynatıcıların penceresi öne gelir.
 - Dişliden ya da sağ tıkla: boyut, zemin (kapak, siyah, saydam), hep üstte.
 - Spotify, tarayıcı ve Windows'un medya denetimine bildiren öteki oynatıcılarla çalışır. Hesap bağlamak gerekmez, internete çıkmaz.
 - Masaüstünde durur; sürüklediğin yeri hatırlar. Oynatıcının desteklemediği düğme soluk kalır.

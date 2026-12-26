@@ -50,7 +50,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
-          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
+          Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string name); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
           $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
           $winmd = Get-ChildItem "$env:WINDIR\System32\WinMetadata\*.winmd" | ForEach-Object { "/r:$($_.FullName)" }
           & "$net\csc.exe" /nologo /codepage:65001 /out:Calar.exe $winmd /r:System.Runtime.dll /r:System.Runtime.WindowsRuntime.dll /r:System.Runtime.InteropServices.WindowsRuntime.dll test\Calar.cs
@@ -72,7 +72,7 @@ jobs:
           Bekle 'boş kart' { Bul 'Çalan bir şey yok' }
           if ((Bul 'Çal').Current.IsEnabled) { throw 'oynatıcı yokken düğme açık' }
           Start-Sleep 1; Resim 'muzik-bos'
-          $c = Start-Process .\Calar.exe -ArgumentList "`"$PWD\kapak.png`"" -PassThru -WindowStyle Hidden
+          $c = Start-Process .\Calar.exe -ArgumentList "`"$PWD\kapak.png`"" -PassThru -WindowStyle Minimized
           Bekle 'parça gelsin' { Bul 'Deneme parçası 1' }
           Bekle 'çalıyor görünsün' { Bul 'Duraklat' }
           if ((Bul 'Önceki').Current.IsEnabled) { throw 'desteklenmeyen düğme açık' }
@@ -108,6 +108,12 @@ jobs:
           [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Bekle 'yer yazılsın' { Test-Path "$veri\muzik.txt" }
           $y2 = (Kart).Current.BoundingRectangle
           if ([Math]::Abs($y2.Left - $y.Left - 200) -gt 5) { throw "sürüklenmedi: $y -> $y2" }
+          # Sanatçıya tıklayınca oynatıcının penceresi öne gelir
+          $s = (Bul 'Örnek Sanatçı').Current.BoundingRectangle
+          [void][Win.Api]::SetCursorPos($s.Left + 10, $s.Top + $s.Height / 2); Start-Sleep -Milliseconds 300
+          [Win.Api]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win.Api]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+          $c.Refresh(); Write-Host "oynatıcı penceresi: $($c.MainWindowHandle)"
+          Bekle 'oynatıcı öne gelsin' { $c.Refresh(); $c.MainWindowHandle -ne 0 -and [Win.Api]::GetForegroundWindow() -eq $c.MainWindowHandle }
           $c | Stop-Process -Force; Bekle 'oynatıcı kapanınca boşalsın' { Bul 'Çalan bir şey yok' }
           $w | Stop-Process -Force; Start-Sleep 1
           $w = Start-Process .\Widgy.exe -ArgumentList '--autostart', "`"$veri`"" -PassThru

@@ -192,6 +192,9 @@ try {
     # Music: the player's name in Windows matches its process in the volume mixer.
     $sd = $asm.GetType('SesDuzeyi')
     foreach ($t in @('Spotify.exe', 'Spotify', $true), @('SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify', 'Spotify', $true), @('MSEdge', 'msedge', $true), @('Spotify.exe', 'chrome', $false), @($null, 'chrome', $false)) { if ($sd::AyniProgram($t[0], $t[1]) -ne $t[2]) { throw "Volume match failed: $t" } }
+    # Artist click: Spotify gets a search address, other players none (their own window opens).
+    $mw = $asm.GetType('MuzikWidget')
+    if ($mw::SpotifyAdresi('Spotify.exe', 'A & B') -ne 'spotify:search:A%20%26%20B' -or $mw::SpotifyAdresi('MSEdge', 'A')) { throw 'Artist address failed' }
     # Magnet: snaps to a near edge and lines up the ends; far or overlapping widgets are left alone.
     $mk = $asm.GetType('Miknatis')
     $r = { param($x, $y, $w, $h) New-Object Windows.Rect $x, $y, $w, $h }

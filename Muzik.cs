@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,7 +34,7 @@ public class MuzikWidget : Window, IMiknatisli
     readonly Border taban, zemin, perde, kapak;
     readonly UIElement nota;
     readonly TextBlock parca, sanatci;
-    readonly Button geri, cal, ileri, karistir, tekrar, hoparlor, disli;
+    readonly Button geri, cal, ileri, karistir, tekrar, hoparlor, disli, sanatciAc;
     readonly Slider ses, sure;
     readonly TextBlock gecen, toplam;
     readonly FrameworkElement sesYeri, sesIci;
@@ -78,6 +80,8 @@ public class MuzikWidget : Window, IMiknatisli
         nota = (UIElement)kok.FindName("nota");
         parca = (TextBlock)kok.FindName("parca");
         sanatci = (TextBlock)kok.FindName("sanatci");
+        sanatciAc = (Button)kok.FindName("sanatciAc");
+        sanatciAc.Click += (s, e) => UygulamaAc();
         geri = (Button)kok.FindName("geri");
         cal = (Button)kok.FindName("cal");
         ileri = (Button)kok.FindName("ileri");
@@ -412,7 +416,9 @@ public class MuzikWidget : Window, IMiknatisli
         parca.Text = ad ?? "Çalan bir şey yok";
         parca.ToolTip = ad;
         sanatci.Text = ad == null ? "Bir şarkı aç" : kim ?? "";
-        sanatci.ToolTip = string.IsNullOrEmpty(kim) ? null : kim;
+        sanatciAc.IsEnabled = oturum != null && !string.IsNullOrEmpty(kim);
+        sanatciAc.ToolTip = sanatciAc.IsEnabled ? kim + "\nOynatıcıda aç" : null;
+        System.Windows.Automation.AutomationProperties.SetName(sanatciAc, sanatci.Text);
         kapak.Background = buyuk == null ? null : new ImageBrush(buyuk) { Stretch = Stretch.UniformToFill };
         nota.Visibility = buyuk == null ? Visibility.Visible : Visibility.Hidden;
         zemin.Background = buyuk == null ? null : new ImageBrush(bulanik) { Stretch = Stretch.UniformToFill };
@@ -466,6 +472,40 @@ public class MuzikWidget : Window, IMiknatisli
         if (oturum == null) return;
         try { await Bekle(is_(oturum)); }
         catch (Exception) { } // Oynatıcı kapandı; oturum olayı kartı yeniler.
+    }
+
+    // ---- Oynatıcıyı açma ----
+
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr p);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr p);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr p, int nasil);
+
+    // shortcut: Windows sanatçının Spotify kimliğini vermez, arama açılır; hesap bağlanırsa doğrudan sanatçı sayfası.
+    public static string SpotifyAdresi(string uygulama, string kim)
+    {
+        return SesDuzeyi.AyniProgram(uygulama, "Spotify") ? "spotify:search:" + Uri.EscapeDataString(kim) : null;
+    }
+
+    // Spotify'da sanatçı aranır; başka oynatıcının açık penceresi öne gelir, penceresi yoksa uygulama başlatılır.
+    void UygulamaAc()
+    {
+        try
+        {
+            string uygulama = oturum.SourceAppUserModelId, adres = SpotifyAdresi(uygulama, sanatci.Text);
+            if (adres == null)
+            {
+                var p = Process.GetProcesses().FirstOrDefault(x => SesDuzeyi.AyniProgram(uygulama, x.ProcessName) && x.MainWindowHandle != IntPtr.Zero);
+                if (p != null)
+                {
+                    if (IsIconic(p.MainWindowHandle)) ShowWindow(p.MainWindowHandle, 9); // küçültülmüşse geri getir
+                    SetForegroundWindow(p.MainWindowHandle);
+                    return;
+                }
+                adres = "shell:AppsFolder\\" + uygulama;
+            }
+            using (Process.Start(adres)) { }
+        }
+        catch (Exception) { } // Oynatıcı o an kapandı ya da Windows onu başlatamıyor.
     }
 
     // Windows'un içindeki derleyici, Windows işlemlerini doğrudan await edemiyor.
@@ -532,7 +572,15 @@ public class MuzikWidget : Window, IMiknatisli
         <Button x:Name='disli' DockPanel.Dock='Right' Style='{StaticResource dugme}' Width='26' Height='26' Foreground='#C8C8CE' VerticalAlignment='Top' Margin='6,-3,-3,0' ToolTip='Ayarlar' AutomationProperties.Name='Ayarlar'/>
         <StackPanel VerticalAlignment='Center'>
           <TextBlock x:Name='parca' FontSize='16' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
-          <TextBlock x:Name='sanatci' FontSize='13' Foreground='#D6D6DB' TextTrimming='CharacterEllipsis' Margin='0,2,0,0'/>
+          <Button x:Name='sanatciAc' HorizontalAlignment='Left' Margin='0,2,0,0' Cursor='Hand' FocusVisualStyle='{x:Null}'>
+            <Button.Template><ControlTemplate TargetType='Button'><Border Background='#01000000'><ContentPresenter/></Border></ControlTemplate></Button.Template>
+            <TextBlock x:Name='sanatci' FontSize='13' Foreground='#D6D6DB' TextTrimming='CharacterEllipsis'>
+              <TextBlock.Style><Style TargetType='TextBlock'><Style.Triggers>
+                <DataTrigger Binding='{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}' Value='True'><Setter Property='TextDecorations' Value='Underline'/></DataTrigger>
+                <DataTrigger Binding='{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Button}}' Value='True'><Setter Property='TextDecorations' Value='Underline'/></DataTrigger>
+              </Style.Triggers></Style></TextBlock.Style>
+            </TextBlock>
+          </Button>
         </StackPanel>
       </DockPanel>
       <DockPanel Margin='0,8,0,0'>
